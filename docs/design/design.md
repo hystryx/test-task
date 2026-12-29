@@ -256,6 +256,9 @@ classDiagram
   class VisualCommandMap {
     +Bind~TCommand, TController~()
   }
+  class VisualPlaybackController {
+    runs the queue: only a controller can run a controller
+  }
   class VisualCommandStartedMessage {
     <<message>>
     +ICommand Command
@@ -286,8 +289,11 @@ classDiagram
     +RoundState After
     +RoundState Current
   }
-  VisualCommandRunner --> VisualCommandMap
-  VisualCommandRunner --> VisualCommandController : runs one by one
+  LevelSceneController --> VisualPlaybackController : runs
+  VisualPlaybackController --> VisualCommandRunner : starts its queue
+  VisualCommandRunner --> VisualCommandMap : how to launch a command
+  VisualCommandMap ..> VisualPlaybackController : launches through
+  VisualPlaybackController --> VisualCommandController : runs one by one
   VisualCommandRunner ..> VisualCommandStartedMessage : publishes
   VisualCommandRunner ..> VisualCommandFinishedMessage : publishes
   VisualCommandFinishedMessage --> VisualOutcome
@@ -314,6 +320,8 @@ A visual command calls `IsActual()` when it starts, not when it is queued:
 | `FlyRewardController` | `GrantReward` | always, the reward is already in the wallet |
 | `ShowRoundResultController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
 
+- The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
+- The runner holds the queue but is not a controller, so `VisualPlaybackController` runs the visual controllers for it.
 - The runner wraps every launch and publishes the messages. The commands know nothing about MessagePipe.
 - A skipped command publishes only `VisualCommandFinishedMessage`.
 - Gameplay does not depend on the messages. Sound and haptics subscribe to them.

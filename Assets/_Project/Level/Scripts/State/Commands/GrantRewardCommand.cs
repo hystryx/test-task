@@ -1,3 +1,5 @@
+using TreasureHunt.Wallet;
+
 namespace TreasureHunt.Level
 {
     /// <summary>Changes no state: it tells the visuals what the wallet has already received.</summary>

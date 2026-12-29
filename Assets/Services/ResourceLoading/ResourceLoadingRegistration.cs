@@ -6,7 +6,7 @@ namespace TreasureHunt.ResourceLoading
     {
         public static void RegisterResourceLoading(this IContainerBuilder builder)
         {
-            builder.Register<IResourceService, MockResourceService>(Lifetime.Singleton);
+            builder.Register<IResourceService, AddressablesResourceService>(Lifetime.Singleton);
         }
     }
 }

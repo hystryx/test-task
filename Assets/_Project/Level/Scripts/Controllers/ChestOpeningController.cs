@@ -13,8 +13,6 @@ namespace TreasureHunt.Level
     /// </summary>
     internal sealed class ChestOpeningController : ControllerWithResultBase<int, EmptyControllerResult>
     {
-        internal const string LightEffect = "Level/OpeningLight";
-
         private readonly IConfigService _config;
         private readonly EffectService _effects;
         private readonly SceneRootView _scene;
@@ -47,7 +45,8 @@ namespace TreasureHunt.Level
             var clipSeconds = animator.GetCurrentAnimatorStateInfo(0).length;
             animator.SetFloat(ChestView.OpeningSpeed, clipSeconds / config.OpeningSeconds);
 
-            await _effects.PlayAsync(LightEffect, _scene.WorldRoot, _animating.transform, ct).AddDisposables(this);
+            await _effects.PlayAsync(LevelResources.OpeningLight, _scene.WorldRoot, _animating.transform, ct)
+                .AddDisposables(this);
 
             await UniTask.WaitUntil(() =>
             {

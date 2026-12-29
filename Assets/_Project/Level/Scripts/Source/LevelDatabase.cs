@@ -5,13 +5,18 @@ using Cysharp.Threading.Tasks;
 
 namespace TreasureHunt.Level
 {
+    internal interface ILevelSource
+    {
+        UniTask<IReadOnlyList<LevelData>> LoadAsync(CancellationToken ct);
+    }
+
     /// <summary>The levels of the game by index. Loaded once from the source, before the first round.</summary>
     public sealed class LevelDatabase
     {
         private readonly ILevelSource _source;
         private IReadOnlyList<LevelData> _levels = Array.Empty<LevelData>();
 
-        public LevelDatabase(ILevelSource source)
+        internal LevelDatabase(ILevelSource source)
         {
             _source = source;
         }

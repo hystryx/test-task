@@ -11,9 +11,6 @@ namespace TreasureHunt.Level
     /// <summary>Flies a currency icon from the opened chest to its counter, which changes on arrival.</summary>
     internal sealed class GrantRewardVisualController : VisualCommandController<GrantRewardCommand>
     {
-        internal const string TrailEffect = "Level/FlyingRewardTrail";
-        internal const string Icon = "Level/FlyingRewardIcon";
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -46,11 +43,11 @@ namespace TreasureHunt.Level
                 .First(i => States.Initial.Chests[i] != States.After.Chests[i]);
             var chest = _screen.View.Chests[index];
             // Disposed with this controller: the trail stops emitting and fades on its own.
-            var trail = await _effects.PlayAsync(TrailEffect, _scene.WorldRoot, chest.transform, ct)
+            var trail = await _effects.PlayAsync(LevelResources.FlyingRewardTrail, _scene.WorldRoot, chest.transform, ct)
                 .AddDisposables(this);
 
             // Released on arrival, and on cancel too.
-            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(Icon,
+            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(LevelResources.FlyingRewardIcon,
                        _scene.RewardRoot, ct))
             {
                 var rect = icon.Value.Root;

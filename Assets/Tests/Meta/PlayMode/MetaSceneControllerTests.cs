@@ -24,6 +24,7 @@ namespace TreasureHunt.Meta.Tests
     /// <summary>Runs the Home controller in the meta scene with the real prefabs and fake services.</summary>
     public sealed class MetaSceneControllerTests
     {
+        private const string ScenePath = "Assets/_Project/Meta/Content/Scenes/Meta.unity";
         private readonly List<MetaResult> _results = new List<MetaResult>();
         private CancellationTokenSource _stop;
         private IObjectResolver _resolver;
@@ -125,7 +126,7 @@ namespace TreasureHunt.Meta.Tests
 
         private IEnumerator Launch(MetaSceneArgs args)
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaResourcesInstaller.ScenePath,
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath,
                 new LoadSceneParameters(LoadSceneMode.Single));
 
             var builder = new ContainerBuilder();

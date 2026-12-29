@@ -27,9 +27,6 @@ namespace TreasureHunt.Meta
     /// <summary>Home: counters, settings, the current level and the start button. Completes once.</summary>
     public sealed class MetaSceneController : ControllerWithResultBase<MetaSceneArgs, MetaResult>
     {
-        public const string Scene = "Meta/Scene";
-        internal const string Home = "Meta/Home";
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private bool _settingsOpen;
@@ -44,7 +41,7 @@ namespace TreasureHunt.Meta
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var screen = await _resources.InstantiateAsync<HomeView>(Home, _scene.ScreenRoot,
+            var screen = await _resources.InstantiateAsync<HomeView>(MetaResources.HomeScreen, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
 

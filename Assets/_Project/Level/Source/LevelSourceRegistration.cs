@@ -6,7 +6,8 @@ namespace TreasureHunt.Level
     {
         public static void RegisterLevelSource(this IContainerBuilder builder)
         {
-            builder.Register<ILevelSource, MockLevelSource>(Lifetime.Singleton);
+            builder.Register<LevelDataParser>(Lifetime.Singleton);
+            builder.Register<ILevelSource, JsonLevelSource>(Lifetime.Singleton);
         }
     }
 }

@@ -8,7 +8,9 @@ namespace TreasureHunt.Common
         public static void RegisterSettings(this IContainerBuilder builder, MessagePipeOptions options)
         {
             builder.RegisterMessageBroker<SettingChanged>(options);
-            builder.Register<ISettings, MockSettings>(Lifetime.Singleton);
+            builder.Register<ISettingsStorage>(
+                _ => new PlayerPrefsSettingsStorage(PlayerPrefsSettingsStorage.DefaultKey), Lifetime.Singleton);
+            builder.Register<ISettings, Settings>(Lifetime.Singleton);
         }
     }
 }

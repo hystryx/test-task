@@ -1,0 +1,205 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using Playtika.Controllers;
+using TreasureHunt.ResourceLoading;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace TreasureHunt.Common.Tests.PlayMode
+{
+    public sealed class SettingsPopupControllerTests
+    {
+        private FakeSettings _settings;
+        private GameObject _scene;
+        private Host _host;
+        private CancellationTokenSource _cancellation;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _settings = new FakeSettings();
+            _scene = new GameObject("Scene", typeof(RectTransform), typeof(Canvas));
+            _cancellation = new CancellationTokenSource();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Time.timeScale = 1f;
+            _cancellation.Cancel();
+            _cancellation.Dispose();
+            Object.DestroyImmediate(_scene);
+        }
+
+        [UnityTest]
+        public IEnumerator Close_CompletesWithClosed_AndRemovesThePopup()
+        {
+            yield return Open(canLeave: true);
+
+            View().CloseButton.onClick.Invoke();
+            yield return Wait(() => _host.Result.HasValue);
+
+            Assert.AreEqual(SettingsPopupResult.Closed, _host.Result);
+            yield return Wait(() => View() == null);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_CompletesWithLeaveToHome()
+        {
+            yield return Open(canLeave: true);
+
+            View().HomeButton.onClick.Invoke();
+            yield return Wait(() => _host.Result.HasValue);
+
+            Assert.AreEqual(SettingsPopupResult.LeaveToHome, _host.Result);
+        }
+
+        [UnityTest]
+        public IEnumerator CannotLeave_HidesTheHomeButton()
+        {
+            yield return Open(canLeave: false);
+
+            Assert.IsFalse(View().HomeButton.gameObject.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator Toggles_ShowAndChangeTheSettings()
+        {
+            _settings.Disabled.Add(SettingId.Music);
+            yield return Open(canLeave: false);
+
+            Assert.IsTrue(View().ToggleOf(SettingId.Sound).isOn);
+            Assert.IsFalse(View().ToggleOf(SettingId.Music).isOn);
+            View().ToggleOf(SettingId.Haptics).isOn = false;
+
+            Assert.IsFalse(_settings.IsEnabled(SettingId.Haptics));
+        }
+
+        [UnityTest]
+        public IEnumerator WithTimeStopped_OpensAndCloses()
+        {
+            Time.timeScale = 0f;
+            yield return Open(canLeave: false);
+
+            yield return Wait(() => Mathf.Approximately(View().Group.alpha, 1f));
+            Assert.AreEqual(Vector3.one, View().Panel.localScale);
+            View().CloseButton.onClick.Invoke();
+            yield return Wait(() => _host.Result.HasValue);
+        }
+
+        private static SettingsPopupView View() => Object.FindAnyObjectByType<SettingsPopupView>();
+
+        private IEnumerator Open(bool canLeave)
+        {
+            var scene = _scene.AddComponent<SceneRootView>();
+            typeof(SceneRootView).GetField("_popupRoot", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(scene, (RectTransform)_scene.transform);
+            _host = new Host(new Factory(scene, _settings), new SettingsPopupArgs(canLeave));
+            _host.LaunchTree(_cancellation.Token);
+            yield return Wait(() => View() != null);
+            yield return null;
+        }
+
+        private static IEnumerator Wait(Func<bool> done)
+        {
+            var deadline = Time.realtimeSinceStartup + 10f;
+            while (!done())
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "Timed out");
+                yield return null;
+            }
+        }
+
+        private sealed class Host : RootController
+        {
+            private readonly SettingsPopupArgs _args;
+
+            public Host(IControllerFactory factory, SettingsPopupArgs args) : base(factory)
+            {
+                _args = args;
+            }
+
+            public SettingsPopupResult? Result { get; private set; }
+
+            protected override void OnStart()
+            {
+                base.OnStart();
+                RunAsync().Forget();
+            }
+
+            private async UniTaskVoid RunAsync() =>
+                Result = await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs,
+                    SettingsPopupResult>(_args, CancellationToken);
+        }
+
+        private sealed class Factory : IControllerFactory
+        {
+            private readonly SceneRootView _scene;
+            private readonly ISettings _settings;
+
+            public Factory(SceneRootView scene, ISettings settings)
+            {
+                _scene = scene;
+                _settings = settings;
+            }
+
+            public IController Create<T>() where T : class, IController =>
+                typeof(T) == typeof(SafeAreaController)
+                    ? new SafeAreaController(this)
+                    : new SettingsPopupController(this, new Resources(), _scene, _settings);
+        }
+
+        private sealed class Resources : IResourceService
+        {
+            public async UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
+            {
+                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(cancellationToken: ct);
+                return new Instance<T>(instance);
+            }
+
+            public UniTask<IResource<T>> LoadAssetAsync<T>(string key, CancellationToken ct) =>
+                throw new NotSupportedException();
+
+            public UniTask<IResource<T>> LoadSceneAsync<T>(string key, CancellationToken ct) =>
+                throw new NotSupportedException();
+        }
+
+        private sealed class Instance<T> : IResource<T>
+        {
+            private readonly GameObject _instance;
+
+            public Instance(GameObject instance)
+            {
+                _instance = instance;
+                Value = instance.GetComponent<T>();
+            }
+
+            public T Value { get; }
+
+            public void Dispose()
+            {
+                if (_instance != null) Addressables.ReleaseInstance(_instance);
+            }
+        }
+
+        private sealed class FakeSettings : ISettings
+        {
+            public readonly HashSet<SettingId> Disabled = new();
+
+            public bool IsEnabled(SettingId id) => !Disabled.Contains(id);
+
+            public void SetEnabled(SettingId id, bool enabled)
+            {
+                if (enabled) Disabled.Remove(id);
+                else Disabled.Add(id);
+            }
+        }
+    }
+}

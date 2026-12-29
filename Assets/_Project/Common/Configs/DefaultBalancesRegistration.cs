@@ -8,7 +8,7 @@ namespace TreasureHunt.Common
     {
         public static void RegisterDefaultBalances(this IContainerBuilder builder)
         {
-            builder.Register<IConfigProvider<DefaultBalances>, MockDefaultBalancesProvider>(Lifetime.Singleton);
+            builder.Register<IConfigProvider<DefaultBalances>, DefaultBalancesProvider>(Lifetime.Singleton);
         }
     }
 }

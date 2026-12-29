@@ -7,6 +7,7 @@ namespace TreasureHunt.Common
     }
 
     /// <summary>All toggles are on by default.</summary>
+    [System.Serializable]
     public sealed class SettingsData
     {
         public bool Sound = true;

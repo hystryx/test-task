@@ -9,7 +9,7 @@ namespace TreasureHunt.Common.Tests
 {
     public sealed class SettingsTests
     {
-        private readonly List<SettingChanged> _published = new();
+        private readonly List<SettingChangedMessage> _published = new();
         private IObjectResolver _resolver;
         private IDisposable _subscription;
         private string _key;
@@ -20,10 +20,9 @@ namespace TreasureHunt.Common.Tests
             _key = "TreasureHunt.Tests." + Guid.NewGuid();
             _published.Clear();
             var builder = new ContainerBuilder();
-            var options = builder.RegisterMessagePipe();
-            builder.RegisterMessageBroker<SettingChanged>(options);
+            builder.RegisterMessagePipe();
             _resolver = builder.Build();
-            _subscription = _resolver.Resolve<ISubscriber<SettingChanged>>().Subscribe(_published.Add);
+            _subscription = _resolver.Resolve<ISubscriber<SettingChangedMessage>>().Subscribe(_published.Add);
         }
 
         [TearDown]
@@ -89,7 +88,32 @@ namespace TreasureHunt.Common.Tests
             Assert.IsTrue(Create().IsEnabled(SettingId.Sound));
         }
 
-        private Settings Create() => new(new PlayerPrefsSettingsStorage(_key),
-            _resolver.Resolve<IPublisher<SettingChanged>>());
+        [Test]
+        public void PartialSave_TakesDefaultsOnlyForWhatIsMissing()
+        {
+            Create().SetEnabled(SettingId.Sound, false);
+
+            // Sound is saved, the others are not: new defaults apply to them only.
+            var loaded = Create(defaultsOn: false);
+
+            Assert.IsFalse(loaded.IsEnabled(SettingId.Sound));
+            Assert.IsFalse(loaded.IsEnabled(SettingId.Music));
+            loaded.SetEnabled(SettingId.Music, true);
+            Assert.IsTrue(Create(defaultsOn: false).IsEnabled(SettingId.Music));
+            Assert.IsFalse(Create(defaultsOn: false).IsEnabled(SettingId.Haptics));
+            Assert.IsTrue(Create().IsEnabled(SettingId.Haptics));
+        }
+
+        private Settings Create(bool defaultsOn = true)
+        {
+            var defaults = new Dictionary<SettingId, bool>();
+            foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
+            {
+                defaults[id] = defaultsOn;
+            }
+
+            return new Settings(new PlayerPrefsSettingsStorage(_key), new DefaultSettingsConfig(defaults),
+                _resolver.Resolve<IPublisher<SettingChangedMessage>>());
+        }
     }
 }

@@ -55,7 +55,7 @@ namespace TreasureHunt.Level
             {
                 var state = animator.GetCurrentAnimatorStateInfo(0);
                 return state.IsName(ChestAnimation.Opening) && state.normalizedTime >= 1f;
-            }, ct: ct);
+            }, cancellationToken: ct);
             _animating = null;
             Complete(default);
         }

@@ -28,6 +28,8 @@ flowchart TD
 
 `Level` and `Meta` never reference each other. `Services` do not see the game.
 
+Each module in `Assets/_Project` has `Scripts` (the asmdef and all code) and `Content` (scenes, prefabs, sprites, animations, configs, fonts, audio). `Assets/Services` holds only code.
+
 ## 3. Application flow
 
 ```mermaid
@@ -58,14 +60,27 @@ classDiagram
     +int Attempts
     +IReadOnlyList~RewardDefinition~ ChestRewards
   }
+  class InstallerSets {
+    +Global
+    +App
+    +Meta
+    +Level
+  }
+  class ModuleScope {
+    +LoadAsync(scene, installers) UniTask~ModuleScope~
+    +Dispose()
+  }
+  EntryPoint --> RootController : launches
+  RootController --> InstallerSets : builds the global scope
   RootController --> BootstrapController
   BootstrapController --> ILevelSource
-  BootstrapController --> AppFlowController
-  AppFlowController --> MetaScopeController
-  AppFlowController --> LevelScopeController
+  BootstrapController --> InstallerSets : builds the app scope
+  BootstrapController --> AppSetupController : first
+  BootstrapController --> AppFlowController : then
+  AppFlowController --> ModuleScope : one at a time
   AppFlowController --> LevelData : passes one
-  MetaScopeController --> MetaSceneController
-  LevelScopeController --> LevelSceneController
+  AppFlowController --> MetaSceneController
+  AppFlowController --> LevelSceneController
   LevelSceneController --> LevelResult
   MetaSceneController --> SettingsPopupController
   LevelSceneController --> SettingsPopupController
@@ -80,6 +95,20 @@ classDiagram
 | `Left` | Home, the level does not advance |
 
 After the last level Home shows a non-clickable Coming soon instead of the start button.
+
+**Scopes.** Registrations are VContainer `IInstaller` classes in the module that owns the part. `InstallerSets` holds them in order. The parent controller builds the scope of its child, registers next to the installers what exists only at run time, and runs the child with the factory of that scope.
+
+| Scope | Built by | Holds |
+| --- | --- | --- |
+| global | `RootController` | resources, configs, level source |
+| app | `BootstrapController` | MessagePipe, wallet, settings, level progress, loaded configs and levels |
+| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also `LevelData`, the logic and the visuals |
+
+The scene and the scope of a module are released before the next module starts, also on failure and cancellation. `AppSetupController` prepares the data parts (the wallet) before the flow starts.
+
+**Messages.** `RegisterMessagePipe()` is called once, in the app scope. Brokers are open generics, so `IPublisher<T>` and `ISubscriber<T>` are injected without registration. A message is a struct with public fields, has the suffix `Message` and lies in the `Messages` folder of its module.
+
+The level index is saved through `ILevelProgressStorage` on every change.
 
 ## 4. Gameplay
 
@@ -214,12 +243,12 @@ classDiagram
   class VisualCommandMap {
     +Bind~TCommand, TController~()
   }
-  class VisualCommandStarted {
+  class VisualCommandStartedMessage {
     <<message>>
     +IRoundCommand Command
     +VisualStates States
   }
-  class VisualCommandFinished {
+  class VisualCommandFinishedMessage {
     <<message>>
     +IRoundCommand Command
     +VisualStates States
@@ -246,9 +275,9 @@ classDiagram
   }
   VisualCommandRunner --> VisualCommandMap
   VisualCommandRunner --> VisualCommandController : runs one by one
-  VisualCommandRunner ..> VisualCommandStarted : publishes
-  VisualCommandRunner ..> VisualCommandFinished : publishes
-  VisualCommandFinished --> VisualOutcome
+  VisualCommandRunner ..> VisualCommandStartedMessage : publishes
+  VisualCommandRunner ..> VisualCommandFinishedMessage : publishes
+  VisualCommandFinishedMessage --> VisualOutcome
   VisualCommandController --> VisualStates
   VisualCommandController <|-- RevealChestController
   VisualCommandController <|-- UpdateAttemptsController
@@ -273,7 +302,7 @@ A visual command calls `IsActual()` when it starts, not when it is queued:
 | `ShowRoundResultController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
 
 - The runner wraps every launch and publishes the messages. The commands know nothing about MessagePipe.
-- A skipped command publishes only `VisualCommandFinished`.
+- A skipped command publishes only `VisualCommandFinishedMessage`.
 - Gameplay does not depend on the messages. Sound and haptics subscribe to them.
 - The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
 
@@ -311,7 +340,7 @@ classDiagram
   LevelView --> ChestView
 ```
 
-Views hold serialized references and events, no logic.
+Views hold serialized references, no logic. They expose `Button` and `Toggle`; a controller subscribes with `Listen` and hands the subscription to `AddDisposable`. `ChestView` has no button and raises `Clicked`.
 
 **Technology**
 - UI is uGUI with TextMeshPro. Chests are `SpriteRenderer` objects in the world.
@@ -371,9 +400,9 @@ classDiagram
     result Closed or LeaveToHome
   }
   class SettingsPopupView {
-    +event CloseClicked
-    +event HomeClicked
-    +event~SettingId, bool~ Toggled
+    +Button CloseButton
+    +Button HomeButton
+    +ToggleOf(SettingId) Toggle
   }
   class ISettings {
     <<interface>>
@@ -382,8 +411,8 @@ classDiagram
   }
   class ISettingsStorage {
     <<interface>>
-    +Load() SettingsData
-    +Save(SettingsData)
+    +Load() IReadOnlyDictionary~SettingId, bool~
+    +Save(IReadOnlyDictionary~SettingId, bool~)
   }
   class SettingId {
     <<enumeration>>
@@ -391,7 +420,7 @@ classDiagram
     Music
     Haptics
   }
-  class SettingChanged {
+  class SettingChangedMessage {
     <<message>>
     +SettingId Id
     +bool Enabled
@@ -401,14 +430,15 @@ classDiagram
   ISettings ..> SettingId
   ISettings <|.. Settings
   Settings --> ISettingsStorage
-  Settings ..> SettingChanged : publishes
+  Settings ..> SettingChangedMessage : publishes
+  Settings --> DefaultSettingsConfig
   ISettingsStorage <|.. PlayerPrefsSettingsStorage
 ```
 
 - While the popup is open over a round, `LevelSceneController` sets `Time.timeScale` to 0. The opening chest freezes and then continues from the same point. The popup animates on unscaled time.
 - The time scale is restored when the popup closes and when the controller stops.
 - Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent, chest rewards already received stay.
-- All toggles are on by default and saved at once.
+- A change is saved at once. The save holds only what the player has changed; the rest comes from `DefaultSettingsConfig`, where all toggles are on.
 
 ## 9. Configs
 
@@ -418,6 +448,11 @@ classDiagram
 | Chest opening | `OpeningSeconds` | ScriptableObject, `IConfigService` |
 | Level order | `HomeFromLevel` | ScriptableObject, `IConfigService` |
 | Level reward | list of reward definitions | ScriptableObject, `IConfigService` |
+| Reward flight | duration, arc, icon size | ScriptableObject, `IConfigService` |
+| Chest reveal | duration | ScriptableObject, `IConfigService` |
+| Chest layout | cell size, maximum chest scale | ScriptableObject, `IConfigService` |
+| Settings popup | animation duration, hidden scale | ScriptableObject, `IConfigService` |
+| Default settings | toggle values | ScriptableObject, `IConfigService` |
 | Default balances | balance per currency | ScriptableObject, `IConfigService` |
 
 All of them are loaded at bootstrap, so a round never waits for a config.

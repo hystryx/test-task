@@ -140,6 +140,7 @@ namespace TreasureHunt.App.Tests
             Assert.AreEqual(RoundPhase.Playing, Round().Current.Phase);
             Assert.AreEqual($"Level {level}", Find<LevelView>().Hud.LevelText.text);
             yield return WaitFor<WinPopupView>();
+            AssertOneModuleScene();
             var popup = Find<WinPopupView>();
             Assert.AreEqual(button, popup.ButtonText.text);
             popup.Button.onClick.Invoke();
@@ -149,8 +150,17 @@ namespace TreasureHunt.App.Tests
         private static IEnumerator AssertComingSoon()
         {
             yield return WaitFor<HomeView>();
+            AssertOneModuleScene();
             Assert.IsTrue(Find<HomeView>().ComingSoon.activeSelf);
             Assert.IsFalse(Find<HomeView>().StartButton.gameObject.activeSelf);
+        }
+
+        /// <summary>The scene of the previous module is released: only the bootstrap and the current one.</summary>
+        private static void AssertOneModuleScene()
+        {
+            var loaded = Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
+                .Count(scene => scene.isLoaded);
+            Assert.AreEqual(2, loaded, "Scenes of earlier modules stay loaded");
         }
 
         private static IEnumerator ToggleSound()

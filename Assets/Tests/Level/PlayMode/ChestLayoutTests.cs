@@ -77,7 +77,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 }
             }
 
-            Assert.LessOrEqual(_round.View.Chests[0].transform.localScale.x, ChestLayoutController.MaxScale);
+            Assert.LessOrEqual(_round.View.Chests[0].transform.localScale.x, RoundHarness.MaxChestScale);
         });
     }
 }

@@ -54,7 +54,7 @@ namespace TreasureHunt.Config.Tests
         private static IObjectResolver Build(Action<IContainerBuilder> register)
         {
             var builder = new ContainerBuilder();
-            builder.RegisterConfig();
+            new ConfigInstaller().Install(builder);
             register(builder);
             return builder.Build();
         }

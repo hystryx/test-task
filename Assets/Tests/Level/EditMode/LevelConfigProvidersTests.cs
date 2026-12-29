@@ -40,6 +40,34 @@ namespace TreasureHunt.Level.Tests
             }
         }
 
+        [Test]
+        public void RewardFlight_HasItsValues()
+        {
+            var config = Load(new RewardFlightConfigProvider(_resources), RewardFlightConfig.ConfigKey);
+
+            Assert.AreEqual(0.6f, config.Seconds);
+            Assert.AreEqual(1.5f, config.Arc);
+            Assert.AreEqual(100f, config.IconSize);
+        }
+
+        [Test]
+        public void ChestReveal_HasItsTime()
+        {
+            var config = Load(new ChestRevealConfigProvider(_resources), ChestRevealConfig.ConfigKey);
+
+            Assert.AreEqual(0.3f, config.Seconds);
+        }
+
+        [Test]
+        public void ChestLayout_HasItsValues()
+        {
+            var config = Load(new ChestLayoutConfigProvider(_resources), ChestLayoutConfig.ConfigKey);
+
+            Assert.AreEqual(1.8f, config.CellSize.x);
+            Assert.AreEqual(2f, config.CellSize.y);
+            Assert.AreEqual(1.25f, config.MaxScale);
+        }
+
         private static T Load<T>(IConfigProvider<T> provider, string key) where T : class =>
             provider.LoadAsync(key, CancellationToken.None).GetAwaiter().GetResult();
     }

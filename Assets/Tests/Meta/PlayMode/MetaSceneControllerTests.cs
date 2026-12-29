@@ -28,9 +28,14 @@ namespace TreasureHunt.Meta.Tests
         private CancellationTokenSource _stop;
         private IObjectResolver _resolver;
         private HomeView _view;
+        private bool _keepInstances;
 
         [SetUp]
-        public void SetUp() => _results.Clear();
+        public void SetUp()
+        {
+            _results.Clear();
+            _keepInstances = false;
+        }
 
         [TearDown]
         public void TearDown()
@@ -96,6 +101,21 @@ namespace TreasureHunt.Meta.Tests
             Assert.IsFalse(popups[0].HomeButton.gameObject.activeSelf);
         }
 
+        [UnityTest]
+        public IEnumerator Stopped_LeavesNoSubscription()
+        {
+            _keepInstances = true;
+            yield return Launch(new MetaSceneArgs(1, true));
+
+            _stop.Cancel();
+            _view.StartButton.onClick.Invoke();
+            _view.SettingsButton.onClick.Invoke();
+            yield return null;
+
+            CollectionAssert.IsEmpty(_results);
+            Assert.IsNull(Object.FindAnyObjectByType<SettingsPopupView>());
+        }
+
         private IEnumerator Launch(MetaSceneArgs args)
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaAssets.Scene,
@@ -104,10 +124,10 @@ namespace TreasureHunt.Meta.Tests
             var builder = new ContainerBuilder();
             builder.RegisterMessagePipe();
             builder.RegisterInstance(Object.FindAnyObjectByType<SceneRootView>());
-            builder.RegisterInstance<IResourceService>(new PrefabResources());
+            builder.RegisterInstance<IResourceService>(new PrefabResources { KeepInstances = _keepInstances });
             builder.RegisterInstance<IWallet>(new EmptyWallet());
             builder.RegisterInstance<ISettings>(new DefaultSettings());
-            builder.RegisterMessageBroker<BalanceChangedMessage>(new MessagePipeOptions());
+            builder.RegisterInstance(new SettingsPopupConfig(0.15f, 0.85f));
             _resolver = builder.Build();
 
             _stop = new CancellationTokenSource();
@@ -163,10 +183,12 @@ namespace TreasureHunt.Meta.Tests
 
         private sealed class PrefabResources : IResourceService
         {
+            public bool KeepInstances { get; set; }
+
             public UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
             {
                 var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(key), parent);
-                return UniTask.FromResult<IResource<T>>(new Instance<T>(instance));
+                return UniTask.FromResult<IResource<T>>(new Instance<T>(instance, KeepInstances));
             }
 
             public UniTask<IResource<T>> LoadAssetAsync<T>(string key, CancellationToken ct) =>
@@ -179,13 +201,19 @@ namespace TreasureHunt.Meta.Tests
             {
                 private readonly GameObject _instance;
 
-                public Instance(GameObject instance) => _instance = instance;
+                private readonly bool _keep;
+
+                public Instance(GameObject instance, bool keep)
+                {
+                    _instance = instance;
+                    _keep = keep;
+                }
 
                 public T Value => _instance.GetComponent<T>();
 
                 public void Dispose()
                 {
-                    if (_instance != null)
+                    if (_instance != null && !_keep)
                     {
                         Object.Destroy(_instance);
                     }

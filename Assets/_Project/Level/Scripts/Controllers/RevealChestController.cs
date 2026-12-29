@@ -41,7 +41,7 @@ namespace TreasureHunt.Level
                 effect.Value.PlaceAt(chest.transform);
             }
 
-            await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), ct: ct);
+            await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), cancellationToken: ct);
         }
     }
 }

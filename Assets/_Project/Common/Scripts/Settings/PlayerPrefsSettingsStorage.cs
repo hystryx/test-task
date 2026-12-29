@@ -27,7 +27,7 @@ namespace TreasureHunt.Common
 
             try
             {
-                foreach (var entry in JsonUtility.FromJson<Save>(json).Entries)
+                foreach (var entry in JsonUtility.FromJson<SaveData>(json).Entries)
                 {
                     if (Enum.TryParse(entry.Id, out SettingId id))
                     {
@@ -47,18 +47,18 @@ namespace TreasureHunt.Common
 
         public void Save(IReadOnlyDictionary<SettingId, bool> saved)
         {
-            var save = new Save();
+            var data = new SaveData();
             foreach (var pair in saved)
             {
-                save.Entries.Add(new Entry { Id = pair.Key.ToString(), Enabled = pair.Value });
+                data.Entries.Add(new Entry { Id = pair.Key.ToString(), Enabled = pair.Value });
             }
 
-            PlayerPrefs.SetString(_key, JsonUtility.ToJson(save));
+            PlayerPrefs.SetString(_key, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
 
         [Serializable]
-        private sealed class Save
+        private sealed class SaveData
         {
             public List<Entry> Entries = new();
         }

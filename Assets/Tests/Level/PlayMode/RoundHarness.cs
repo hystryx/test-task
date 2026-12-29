@@ -24,6 +24,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
     /// </summary>
     internal sealed class RoundHarness
     {
+        public const float MaxChestScale = 1.25f;
+
         private readonly CancellationTokenSource _cancellation = new();
         private IResource<SceneRootView> _scene;
         private IObjectResolver _scope;
@@ -56,10 +58,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Model = new RoundModel(state);
 
             var builder = new ContainerBuilder();
-            builder.RegisterResourceLoading();
-            var options = builder.RegisterMessagePipe();
-            builder.RegisterMessageBroker<BalanceChangedMessage>(options);
-            builder.RegisterLevelMessages(options);
+            new ResourceLoadingInstaller().Install(builder);
+            builder.RegisterMessagePipe();
             var root = builder.Build();
             _scene = await root.Resolve<IResourceService>()
                 .LoadSceneAsync<SceneRootView>(LevelAssets.Scene, _cancellation.Token);
@@ -75,12 +75,16 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 scope.RegisterInstance<ISettings>(new FakeSettings());
                 scope.RegisterInstance<IConfigService>(new FakeConfig(new ChestOpeningConfig(openingSeconds)));
                 scope.Register<RoundRequestHandler>(Lifetime.Scoped);
-                scope.RegisterLevelScreen();
+                scope.RegisterInstance(new RewardFlightConfig(0.6f, 1.5f, 100f));
+                scope.RegisterInstance(new ChestRevealConfig(0.3f));
+                scope.RegisterInstance(new ChestLayoutConfig(new Vector2(1.8f, 2f), MaxChestScale));
+                scope.RegisterInstance(new SettingsPopupConfig(0.15f, 0.85f));
+                new LevelScreenInstaller().Install(scope);
             });
 
-            var started = _scope.Resolve<ISubscriber<VisualCommandStarted>>();
+            var started = _scope.Resolve<ISubscriber<VisualCommandStartedMessage>>();
             started.Subscribe(message => Messages.Add($"Started {message.Command.GetType().Name}"));
-            var finished = _scope.Resolve<ISubscriber<VisualCommandFinished>>();
+            var finished = _scope.Resolve<ISubscriber<VisualCommandFinishedMessage>>();
             finished.Subscribe(message => Messages.Add($"{message.Outcome} {message.Command.GetType().Name}"));
 
             var host = new Host(new Factory(_scope), new LevelSceneArgs(level, 4, homeAfterWin),

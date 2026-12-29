@@ -94,14 +94,30 @@ namespace TreasureHunt.Common.Tests.PlayMode
             yield return Wait(() => _host.Result.HasValue);
         }
 
+        [UnityTest]
+        public IEnumerator Stopped_LeavesNoSubscription()
+        {
+            yield return Open(canLeave: true, keepInstance: true);
+            var view = View();
+
+            _cancellation.Cancel();
+            view.ToggleOf(SettingId.Sound).isOn = false;
+            view.CloseButton.onClick.Invoke();
+            view.HomeButton.onClick.Invoke();
+            yield return null;
+
+            Assert.IsTrue(_settings.IsEnabled(SettingId.Sound));
+            Assert.IsNull(_host.Result);
+        }
+
         private static SettingsPopupView View() => Object.FindAnyObjectByType<SettingsPopupView>();
 
-        private IEnumerator Open(bool canLeave)
+        private IEnumerator Open(bool canLeave, bool keepInstance = false)
         {
             var scene = _scene.AddComponent<SceneRootView>();
             typeof(SceneRootView).GetField("_popupRoot", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(scene, (RectTransform)_scene.transform);
-            _host = new Host(new Factory(scene, _settings), new SettingsPopupArgs(canLeave));
+            _host = new Host(new Factory(scene, _settings) { KeepInstance = keepInstance }, new SettingsPopupArgs(canLeave));
             _host.LaunchTree(_cancellation.Token);
             yield return Wait(() => View() != null);
             yield return null;
@@ -144,6 +160,9 @@ namespace TreasureHunt.Common.Tests.PlayMode
             private readonly SceneRootView _scene;
             private readonly ISettings _settings;
 
+            /// <summary>The popup stays after the release, so that its buttons can be pressed.</summary>
+            public bool KeepInstance { get; set; }
+
             public Factory(SceneRootView scene, ISettings settings)
             {
                 _scene = scene;
@@ -153,15 +172,23 @@ namespace TreasureHunt.Common.Tests.PlayMode
             public IController Create<T>() where T : class, IController =>
                 typeof(T) == typeof(SafeAreaController)
                     ? new SafeAreaController(this)
-                    : new SettingsPopupController(this, new Resources(), _scene, _settings);
+                    : new SettingsPopupController(this, new Resources(KeepInstance), _scene, _settings,
+                        new SettingsPopupConfig(0.15f, 0.85f));
         }
 
         private sealed class Resources : IResourceService
         {
+            private readonly bool _keep;
+
+            public Resources(bool keep)
+            {
+                _keep = keep;
+            }
+
             public async UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
             {
-                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(ct: ct);
-                return new Instance<T>(instance);
+                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(cancellationToken: ct);
+                return new Instance<T>(instance, _keep);
             }
 
             public UniTask<IResource<T>> LoadAssetAsync<T>(string key, CancellationToken ct) =>
@@ -175,8 +202,11 @@ namespace TreasureHunt.Common.Tests.PlayMode
         {
             private readonly GameObject _instance;
 
-            public Instance(GameObject instance)
+            private readonly bool _keep;
+
+            public Instance(GameObject instance, bool keep)
             {
+                _keep = keep;
                 _instance = instance;
                 Value = instance.GetComponent<T>();
             }
@@ -185,7 +215,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
 
             public void Dispose()
             {
-                if (_instance != null)
+                if (_instance != null && !_keep)
                 {
                     Addressables.ReleaseInstance(_instance);
                 }

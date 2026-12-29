@@ -45,7 +45,7 @@ namespace TreasureHunt.Level
             _fitted = area;
 
             var count = Args.Chests.Count;
-            var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.maxScale);
+            var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.MaxScale);
             var rows = (count + columns - 1) / columns;
             for (var i = 0; i < count; i++)
             {

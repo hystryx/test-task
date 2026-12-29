@@ -1,0 +1,11 @@
+All files are licensed CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
+Attribution is not required. Files were renamed; audio content is unchanged.
+
+File | Original file | Pack and author | Source | License
+ButtonClick.ogg | click_001.ogg | Interface Sounds, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip | CC0 1.0
+ChestOpen.ogg | doorOpen_1.ogg | 50 RPG sound effects, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip | CC0 1.0
+ChestOpenCancel.ogg | doorClose_4.ogg | 50 RPG sound effects, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip | CC0 1.0
+CoinReward.ogg | handleCoins.ogg | 50 RPG sound effects, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip | CC0 1.0
+Win.ogg | jingles_STEEL02.ogg | 85 Short music jingles, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip | CC0 1.0
+Loss.ogg | jingles_STEEL07.ogg | 85 Short music jingles, Kenney (kenney.nl) | https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip | CC0 1.0
+MusicLoop.ogg | Ambient-Loop-isaiah658.ogg | Ambient Relaxing Loop, isaiah658 | https://opengameart.org/content/ambient-relaxing-loop | CC0 1.0

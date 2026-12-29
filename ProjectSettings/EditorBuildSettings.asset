@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Project/App/Bootstrap.unity
+    path: Assets/_Project/App/Content/Bootstrap.unity
     guid: 583e1d53e49e8054c8f7ac0ae34165d1
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 32142ef3b02e60543a9e02cdc069ab9f, type: 2}

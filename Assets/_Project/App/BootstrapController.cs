@@ -43,6 +43,7 @@ namespace TreasureHunt.App
                 builder.RegisterInstance(order);
                 builder.RegisterInstance(reward);
                 builder.RegisterInstance(levels);
+                builder.Register<ILevelProgressStorage, PlayerPrefsLevelProgressStorage>(Lifetime.Singleton);
                 builder.Register<LevelProgress>(Lifetime.Singleton);
             });
             AddDisposable(scope);

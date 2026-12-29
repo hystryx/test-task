@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace TreasureHunt.App.Tests
@@ -21,22 +22,44 @@ namespace TreasureHunt.App.Tests
     {
         private const float TimeoutSeconds = 30f;
 
+        private const string SettingsKey = "TreasureHunt.Settings";
+        /// <summary>The app assembly cannot be referenced from tests.</summary>
+        private const string LevelKey = "TreasureHunt.LevelProgress";
+
         private string _walletSave;
+        private string _settingsSave;
+        private int? _levelSave;
 
+        /// <summary>Keeps the player's saves and starts the run as a fresh install.</summary>
         [SetUp]
-        public void SetUp() => _walletSave = PlayerPrefs.GetString(PlayerPrefsWalletStorage.DefaultKey, null);
+        public void SetUp()
+        {
+            _walletSave = PlayerPrefs.GetString(PlayerPrefsWalletStorage.DefaultKey, null);
+            _settingsSave = PlayerPrefs.GetString(SettingsKey, null);
+            _levelSave = PlayerPrefs.HasKey(LevelKey) ? PlayerPrefs.GetInt(LevelKey) : null;
+            PlayerPrefs.DeleteKey(PlayerPrefsWalletStorage.DefaultKey);
+            PlayerPrefs.DeleteKey(SettingsKey);
+            PlayerPrefs.DeleteKey(LevelKey);
+        }
 
-        /// <summary>The run earns rewards: put the player's wallet back.</summary>
         [TearDown]
         public void TearDown()
         {
-            if (string.IsNullOrEmpty(_walletSave)) PlayerPrefs.DeleteKey(PlayerPrefsWalletStorage.DefaultKey);
-            else PlayerPrefs.SetString(PlayerPrefsWalletStorage.DefaultKey, _walletSave);
+            Restore(PlayerPrefsWalletStorage.DefaultKey, _walletSave);
+            Restore(SettingsKey, _settingsSave);
+            if (_levelSave.HasValue) PlayerPrefs.SetInt(LevelKey, _levelSave.Value);
+            else PlayerPrefs.DeleteKey(LevelKey);
             PlayerPrefs.Save();
         }
 
+        private static void Restore(string key, string value)
+        {
+            if (string.IsNullOrEmpty(value)) PlayerPrefs.DeleteKey(key);
+            else PlayerPrefs.SetString(key, value);
+        }
+
         [UnityTest]
-        public IEnumerator Home_Loss_Retry_Wins_Home()
+        public IEnumerator Home_Loss_Retry_Wins_Home_ComingSoon_Restart()
         {
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
 
@@ -53,19 +76,7 @@ namespace TreasureHunt.App.Tests
             Find<LossPopupView>().RetryButton.onClick.Invoke();
             yield return WaitForNone<LossPopupView>();
 
-            for (var level = 1; level <= 5; level++)
-            {
-                yield return WaitForChests();
-                yield return Open(Round().Current.WinningChest);
-                // The chest is open only when its opening animation has finished.
-                Assert.AreEqual(RoundPhase.Playing, Round().Current.Phase);
-                Assert.AreEqual($"Level {level}", Find<LevelView>().Hud.LevelText.text);
-                yield return WaitFor<WinPopupView>();
-                var popup = Find<WinPopupView>();
-                Assert.AreEqual(level < 5 ? "Continue" : "Home", popup.ButtonText.text);
-                popup.Button.onClick.Invoke();
-                yield return WaitForNone<WinPopupView>();
-            }
+            for (var level = 1; level <= 5; level++) yield return Win(level, level < 5 ? "Continue" : "Home");
 
             yield return WaitFor<HomeView>();
             Assert.AreEqual("Level 6", Find<HomeView>().LevelText.text);
@@ -80,7 +91,67 @@ namespace TreasureHunt.App.Tests
             yield return WaitFor<HomeView>();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual("Level 6", Find<HomeView>().LevelText.text);
+
+            // From level 5 on every win leads Home.
+            for (var level = 6; level <= 10; level++)
+            {
+                yield return WaitFor<HomeView>();
+                Find<HomeView>().StartButton.onClick.Invoke();
+                yield return Win(level, "Home");
+            }
+
+            yield return AssertComingSoon();
+
+            yield return ToggleSound();
+            var balances = Balances();
+            CollectionAssert.DoesNotContain(balances, "0");
+
+            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            yield return AssertComingSoon();
+            CollectionAssert.AreEqual(balances, Balances());
+            Find<HomeView>().SettingsButton.onClick.Invoke();
+            yield return WaitFor<SettingsPopupView>();
+            Assert.IsFalse(SoundToggle().isOn);
+            // Later tests must not find this popup.
+            Find<SettingsPopupView>().CloseButton.onClick.Invoke();
+            yield return WaitForNone<SettingsPopupView>();
         }
+
+        private static IEnumerator Win(int level, string button)
+        {
+            yield return WaitForChests();
+            yield return Open(Round().Current.WinningChest);
+            // The chest is open only when its opening animation has finished.
+            Assert.AreEqual(RoundPhase.Playing, Round().Current.Phase);
+            Assert.AreEqual($"Level {level}", Find<LevelView>().Hud.LevelText.text);
+            yield return WaitFor<WinPopupView>();
+            var popup = Find<WinPopupView>();
+            Assert.AreEqual(button, popup.ButtonText.text);
+            popup.Button.onClick.Invoke();
+            yield return WaitForNone<WinPopupView>();
+        }
+
+        private static IEnumerator AssertComingSoon()
+        {
+            yield return WaitFor<HomeView>();
+            Assert.IsTrue(Find<HomeView>().ComingSoon.activeSelf);
+            Assert.IsFalse(Find<HomeView>().StartButton.gameObject.activeSelf);
+        }
+
+        private static IEnumerator ToggleSound()
+        {
+            Find<HomeView>().SettingsButton.onClick.Invoke();
+            yield return WaitFor<SettingsPopupView>();
+            Assert.IsTrue(SoundToggle().isOn);
+            SoundToggle().isOn = false;
+            Find<SettingsPopupView>().CloseButton.onClick.Invoke();
+            yield return WaitForNone<SettingsPopupView>();
+        }
+
+        private static Toggle SoundToggle() => Find<SettingsPopupView>().ToggleOf(SettingId.Sound);
+
+        private static string[] Balances() =>
+            Find<HomeView>().Counters.Counters.Select(counter => counter.Amount.text).ToArray();
 
         private static IEnumerator Lose()
         {

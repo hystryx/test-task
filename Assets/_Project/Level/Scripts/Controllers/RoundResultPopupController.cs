@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
@@ -12,13 +13,15 @@ namespace TreasureHunt.Level
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
+        private readonly IPublisher<ButtonClickedMessage> _clicks;
 
         public RoundResultPopupController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene, RoundScreen screen) : base(controllerFactory)
+            SceneRootView scene, RoundScreen screen, IPublisher<ButtonClickedMessage> clicks) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _screen = screen;
+            _clicks = clicks;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -37,14 +40,14 @@ namespace TreasureHunt.Level
                     piece.sprite = picture;
                     piece.enabled = picture != null;
                 }
-                popup.Value.Button.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
+                popup.Value.Button.Subscribe(() => pressed.TrySetResult(), _clicks).AddDisposables(this);
                 result = LevelResult.Won;
             }
             else
             {
                 var popup = await _resources.InstantiateAsync<LossPopupView>(LevelResources.LossPopup, _scene.PopupRoot, ct)
                     .AddDisposables(this);
-                popup.Value.RetryButton.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
+                popup.Value.RetryButton.Subscribe(() => pressed.TrySetResult(), _clicks).AddDisposables(this);
                 result = LevelResult.Lost;
             }
 

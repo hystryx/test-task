@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Wallet;
@@ -18,16 +19,20 @@ namespace TreasureHunt.Level
         private readonly RoundScreen _screen;
         private readonly IWallet _wallet;
         private readonly LevelRewardConfig _levelReward;
+        private readonly IPublisher<ChestOpeningCancelledMessage> _cancelled;
         private Opening _opening;
+        private bool _stopping;
 
         public LevelInputController(IControllerFactory controllerFactory, RoundModel model,
-            RoundScreen screen, IWallet wallet, LevelRewardConfig levelReward)
+            RoundScreen screen, IWallet wallet, LevelRewardConfig levelReward,
+            IPublisher<ChestOpeningCancelledMessage> cancelled)
             : base(controllerFactory)
         {
             _model = model;
             _screen = screen;
             _wallet = wallet;
             _levelReward = levelReward;
+            _cancelled = cancelled;
         }
 
         protected override void OnStart()
@@ -40,7 +45,11 @@ namespace TreasureHunt.Level
             }
         }
 
-        protected override void OnStop() => _opening?.Cancel();
+        protected override void OnStop()
+        {
+            _stopping = true;
+            _opening?.Cancel();
+        }
 
         /// <summary>A chest that cannot be opened and the one that is already opening are ignored.</summary>
         internal async UniTask OpenChestAsync(int chest)
@@ -70,6 +79,12 @@ namespace TreasureHunt.Level
             }
             catch (OperationCanceledException)
             {
+                // Leaving the round stops the controller too, and is not a move of the player to another chest.
+                if (!_stopping)
+                {
+                    _cancelled.Publish(new ChestOpeningCancelledMessage { Chest = chest });
+                }
+
                 return false;
             }
             finally

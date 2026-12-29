@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
@@ -47,10 +48,12 @@ namespace TreasureHunt.Level
         private readonly RoundModel _model;
         private readonly IWallet _wallet;
         private readonly RoundScreen _screen;
+        private readonly IPublisher<ButtonClickedMessage> _clicks;
         private bool _settingsOpen;
 
         public LevelSceneController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene, RoundModel model, IWallet wallet, RoundScreen screen)
+            SceneRootView scene, RoundModel model, IWallet wallet, RoundScreen screen,
+            IPublisher<ButtonClickedMessage> clicks)
             : base(controllerFactory)
         {
             _resources = resources;
@@ -58,6 +61,7 @@ namespace TreasureHunt.Level
             _model = model;
             _wallet = wallet;
             _screen = screen;
+            _clicks = clicks;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -94,7 +98,7 @@ namespace TreasureHunt.Level
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
             view.Hud.AttemptsText.text = SpendAttemptVisualController.Format(_model.Current.AttemptsLeft);
-            view.Hud.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
+            view.Hud.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget(), _clicks).AddDisposables(this);
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;

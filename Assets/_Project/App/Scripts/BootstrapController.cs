@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
+using TreasureHunt.Feedback;
 using TreasureHunt.Level;
 using VContainer;
 
@@ -52,6 +53,8 @@ namespace TreasureHunt.App
 
             var factory = new ResolverControllerFactory(scope);
             await ExecuteAndWaitResultAsync<AppSetupController>(factory, ct);
+            // Runs beside the flow for as long as the app does.
+            Execute<FeedbackController>(factory);
             await ExecuteAndWaitResultAsync<AppFlowController>(factory, ct);
             Complete();
         }

@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72046995cab9d6340b801cf93d853262, type: 3}
+  m_Name: Feedback
+  m_EditorClassIdentifier: TreasureHunt.Feedback::TreasureHunt.Feedback.FeedbackConfig
+  _musicVolume: 0.35
+  _soundVolume: 1
+  _openMilliseconds: 30
+  _resultMilliseconds: 120

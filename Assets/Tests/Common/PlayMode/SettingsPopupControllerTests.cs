@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using NUnit.Framework;
 using Playtika.Controllers;
 using TreasureHunt.ResourceLoading;
@@ -17,6 +18,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
 {
     public sealed class SettingsPopupControllerTests
     {
+        private readonly Clicks _clicks = new();
         private FakeSettings _settings;
         private GameObject _scene;
         private Host _host;
@@ -33,6 +35,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
         public void SetUp()
         {
             _settings = new FakeSettings();
+            _clicks.Count = 0;
             _scene = new GameObject("Scene", typeof(RectTransform), typeof(Canvas));
             // The safe area needs a canvas on the screen.
             _scene.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -93,6 +96,17 @@ namespace TreasureHunt.Common.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TogglesAndButtons_PublishTheClick()
+        {
+            yield return Open(canLeave: false);
+
+            View().ToggleOf(SettingId.Music).isOn = false;
+            View().CloseButton.onClick.Invoke();
+
+            Assert.AreEqual(2, _clicks.Count);
+        }
+
+        [UnityTest]
         public IEnumerator WithTimeStopped_OpensAndCloses()
         {
             Time.timeScale = 0f;
@@ -120,6 +134,13 @@ namespace TreasureHunt.Common.Tests.PlayMode
             Assert.IsNull(_host.Result);
         }
 
+        private sealed class Clicks : IPublisher<ButtonClickedMessage>
+        {
+            public int Count { get; set; }
+
+            public void Publish(ButtonClickedMessage message) => Count++;
+        }
+
         private static SettingsPopupView View() => Object.FindAnyObjectByType<SettingsPopupView>();
 
         private IEnumerator Open(bool canLeave, bool keepInstance = false)
@@ -127,7 +148,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
             var scene = _scene.AddComponent<SceneRootView>();
             typeof(SceneRootView).GetField("_popupRoot", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(scene, (RectTransform)_scene.transform);
-            _host = new Host(new Factory(scene, _settings) { KeepInstance = keepInstance }, new SettingsPopupArgs(canLeave));
+            _host = new Host(new Factory(scene, _settings, _clicks) { KeepInstance = keepInstance }, new SettingsPopupArgs(canLeave));
             _host.LaunchTree(_cancellation.Token);
             yield return Wait(() => View() != null);
             yield return null;
@@ -169,19 +190,21 @@ namespace TreasureHunt.Common.Tests.PlayMode
         {
             private readonly SceneRootView _scene;
             private readonly ISettings _settings;
+            private readonly IPublisher<ButtonClickedMessage> _clicks;
 
             /// <summary>The popup stays after the release, so that its buttons can be pressed.</summary>
             public bool KeepInstance { get; set; }
 
-            public Factory(SceneRootView scene, ISettings settings)
+            public Factory(SceneRootView scene, ISettings settings, IPublisher<ButtonClickedMessage> clicks)
             {
+                _clicks = clicks;
                 _scene = scene;
                 _settings = settings;
             }
 
             public IController Create<T>() where T : class, IController =>
                 new SettingsPopupController(this, new Resources(KeepInstance), _scene, _settings,
-                        Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
+                        Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"), _clicks);
         }
 
         private static ResourceAddresses Addresses()

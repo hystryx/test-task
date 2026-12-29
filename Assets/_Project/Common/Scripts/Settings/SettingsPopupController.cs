@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.ResourceLoading;
 using UnityEngine;
@@ -32,15 +33,17 @@ namespace TreasureHunt.Common
         private readonly SceneRootView _scene;
         private readonly ISettings _settings;
         private readonly SettingsPopupConfig _config;
+        private readonly IPublisher<ButtonClickedMessage> _clicks;
 
         public SettingsPopupController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene, ISettings settings,
-            SettingsPopupConfig config) : base(controllerFactory)
+            SettingsPopupConfig config, IPublisher<ButtonClickedMessage> clicks) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _settings = settings;
             _config = config;
+            _clicks = clicks;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -54,12 +57,17 @@ namespace TreasureHunt.Common
             {
                 var toggle = view.ToggleOf(id);
                 toggle.SetIsOnWithoutNotify(_settings.IsEnabled(id));
-                toggle.Subscribe(enabled => _settings.SetEnabled(id, enabled)).AddDisposables(this);
+                toggle.Subscribe(enabled =>
+                {
+                    _settings.SetEnabled(id, enabled);
+                    // After the change: switching sounds off is silent, switching them on is heard.
+                    _clicks.Publish(new ButtonClickedMessage());
+                }).AddDisposables(this);
             }
 
             var closing = new UniTaskCompletionSource<SettingsPopupResult>();
-            view.CloseButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.Closed)).AddDisposables(this);
-            view.HomeButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)).AddDisposables(this);
+            view.CloseButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.Closed), _clicks).AddDisposables(this);
+            view.HomeButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome), _clicks).AddDisposables(this);
 
             var opening = AnimateAsync(view, 0f, 1f, ct).Preserve();
             var result = await closing.Task.AttachExternalCancellation(ct);

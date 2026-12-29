@@ -9,4 +9,5 @@
   <assembly fullname="TreasureHunt.Common" preserve="all"/>
   <assembly fullname="TreasureHunt.Level" preserve="all"/>
   <assembly fullname="TreasureHunt.Meta" preserve="all"/>
+  <assembly fullname="TreasureHunt.Feedback" preserve="all"/>
 </linker>

@@ -39,6 +39,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
         public LevelResult? Result { get; private set; }
         /// <summary>"Started OpenChestCommand", "Skipped SpendAttemptCommand" and so on.</summary>
         public List<string> Messages { get; } = new();
+        public List<int> CancelledChests { get; } = new();
 
         public static async UniTask<RoundHarness> StartAsync(float openingSeconds, int chests = 3, int attempts = 2,
             int winningChest = 2, bool homeAfterWin = false)
@@ -84,6 +85,9 @@ namespace TreasureHunt.Level.Tests.PlayMode
             started.Subscribe(message => Messages.Add($"Started {message.Command.GetType().Name}"));
             var finished = _scope.Resolve<ISubscriber<VisualCommandFinishedMessage>>();
             finished.Subscribe(message => Messages.Add($"{message.Outcome} {message.Command.GetType().Name}"));
+
+            var cancelled = _scope.Resolve<ISubscriber<ChestOpeningCancelledMessage>>();
+            cancelled.Subscribe(message => CancelledChests.Add(message.Chest));
 
             var host = new Host(new Factory(_scope), new LevelSceneArgs(level, 4, homeAfterWin, 1),
                 result => Result = result);

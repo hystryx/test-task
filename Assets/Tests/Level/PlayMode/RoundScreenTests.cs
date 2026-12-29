@@ -44,6 +44,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Assert.IsTrue(_round.IsIn(0, ChestView.Closed));
             Assert.AreEqual(1, _round.Model.Current.AttemptsLeft);
             Assert.AreEqual(0, _round.Wallet.Adds, "An empty chest pays nothing");
+            CollectionAssert.AreEqual(new[] { 0 }, _round.CancelledChests);
         });
 
         [UnityTest]
@@ -167,6 +168,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Assert.AreEqual(LevelResult.Left, _round.Result);
             Assert.AreEqual(1f, Time.timeScale);
             await Seconds(Opening);
+            CollectionAssert.IsEmpty(_round.CancelledChests, "Leaving is not a cancelled opening");
             Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
             Assert.AreEqual(2, _round.Model.Current.AttemptsLeft);
             Assert.AreEqual(0, _round.Wallet.Adds);

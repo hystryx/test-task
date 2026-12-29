@@ -16,6 +16,10 @@ The approved design that the implementation tickets are cut from. Terms are in [
 flowchart TD
   App["App (no asmdef): bootstrap, app flow, connector"] --> Level
   App --> Meta
+  App --> Feedback
+  Feedback["Feedback: sound, music, haptics"] --> Level
+  Feedback --> Common
+  Feedback --> Services
   App --> Common
   App --> Services
   Level["Level: state, controllers, view"] --> Common
@@ -26,7 +30,7 @@ flowchart TD
   Services["Services: ResourceLoading, Config, Wallet"]
 ```
 
-`Level` and `Meta` never reference each other. `Services` do not see the game.
+`Level` and `Meta` never reference each other. Nothing but `App` references `Feedback`. `Services` do not see the game.
 
 Each module in `Assets/_Project` has `Scripts` (the asmdef and all code) and `Content` (scenes, prefabs, sprites, animations, configs, fonts, audio). `Assets/Services` holds only code.
 
@@ -80,6 +84,7 @@ classDiagram
   BootstrapController --> InstallerSets : builds the app scope
   BootstrapController --> AppSetupController : first
   BootstrapController --> AppFlowController : then
+  BootstrapController --> FeedbackController : runs beside the flow
   AppFlowController --> ModuleScope : one at a time
   AppSetupController --> LevelDatabase : fills
   AppFlowController --> LevelDatabase : takes a level
@@ -106,7 +111,7 @@ After the last level Home shows a non-clickable Coming soon instead of the start
 
 | Scope | Built by | Holds |
 | --- | --- | --- |
-| global | `RootController` | resources, configs |
+| global | `RootController` | resources, configs, audio and haptics outputs |
 | app | `BootstrapController` | MessagePipe, wallet, settings, level progress, level source and database, loaded configs |
 | meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also the logic and the visuals |
 
@@ -224,10 +229,12 @@ sequenceDiagram
   participant Wallet as IWallet
   participant Model as RoundModel
   participant Playback as VisualPlaybackController
+  participant Sound as SoundController
   Player->>Input: taps chest 1
   Input->>Opening: run for chest 1, wait
   Player->>Input: taps chest 2
   Input-xOpening: cancel, chest 1 closes
+  Input--)Sound: ChestOpeningCancelledMessage
   Input->>Opening: run for chest 2, wait
   Opening-->>Input: the animation has finished
   opt chest 2 is the winning one
@@ -240,6 +247,7 @@ sequenceDiagram
 
 - `OpenChestAsync` cancels, waits, then builds the commands and applies them. `ChestOpeningController` only animates.
 - The opening is not in `RoundState`. A cancelled opening leaves nothing to undo.
+- A cancelled opening publishes `ChestOpeningCancelledMessage`; leaving the round does not.
 - A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
 - The next chest can start opening while the visuals of the previous one are still playing.
 - `OpeningSeconds` of 0 or less opens the chest at once.
@@ -338,7 +346,7 @@ Each controller has the name of its command. When the end of the round has been 
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
 - `LevelInputController` writes each applied chain to the channel of the round screen. `VisualPlaybackController` reads it, runs the visual controllers and publishes the messages. The commands know nothing about MessagePipe.
 - A skipped command publishes only `VisualCommandFinishedMessage`.
-- Gameplay does not depend on the messages. Sound and haptics are to subscribe to them; nothing does yet.
+- Gameplay does not depend on the messages. Sound and haptics subscribe to them, see section 9.
 - The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
 
 ## 6. View
@@ -486,7 +494,59 @@ classDiagram
 - Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent. A round that has ended cannot be left: the popup has no leave button.
 - A change is saved at once. The save holds only what the player has changed; the rest comes from `DefaultSettingsConfig`, where all toggles are on.
 
-## 9. Configs
+## 9. Sound, music and haptics
+
+```mermaid
+classDiagram
+  direction TB
+  class FeedbackController {
+    lives as long as the app
+  }
+  class FeedbackView {
+    +AudioSource Music
+    one AudioSource per sound
+  }
+  class IAudioOutput {
+    <<interface>>
+    +Play(AudioSource)
+  }
+  class IHaptics {
+    <<interface>>
+    +Vibrate(int milliseconds)
+  }
+  class FeedbackConfig {
+    +float MusicVolume
+    +float SoundVolume
+    +int OpenMilliseconds
+    +int ResultMilliseconds
+  }
+  FeedbackController --> FeedbackView : loads
+  FeedbackController --> FeedbackConfig
+  FeedbackController --> MusicController : runs
+  FeedbackController --> SoundController : runs
+  FeedbackController --> HapticsController : runs
+  MusicController --> IAudioOutput
+  SoundController --> IAudioOutput
+  HapticsController --> IHaptics
+  IAudioOutput <|.. AudioSourceOutput
+  IHaptics <|.. DeviceHaptics
+```
+
+| Event | Message | Sound | Vibration |
+| --- | --- | --- | --- |
+| Button or toggle of the UI | `ButtonClickedMessage` | `ButtonClick` | |
+| A chest has opened | `VisualCommandStarted(OpenChest)` | `ChestOpen` | short |
+| Opening cancelled | `ChestOpeningCancelledMessage` | `ChestOpenCancel` | |
+| The reward reached its counter | `VisualCommandFinished(GrantReward)`, `Completed` | `CoinReward` | |
+| Round won or lost | `VisualCommandStarted(FinishRound)` | `Win` or `Loss` | long |
+| The whole run | | `MusicLoop` | |
+
+- A controller that handles a button publishes the click through `button.Subscribe(clicked, clicks)`. A tap on a chest is not a button click.
+- `Sound` mutes the sources of the sounds, `Music` mutes the music source, `Haptics` stops vibration. Each acts at once through `SettingChangedMessage` and is read from `ISettings` at start.
+- The clips and the prefab are loaded through `IResourceService` and released when `FeedbackController` stops.
+- Android vibrates for the configured time; below API 26 and on iOS the vibration is the fixed one of `Handheld.Vibrate`. In the editor and on desktop nothing happens.
+
+## 10. Configs
 
 Addressable content is loaded by a resource id of the project, such as `Level/Chest`. The class that loads it declares the id; the installer of its module binds the id to the address with `builder.BindResource(id, address)`, the same way `BindConfig<TConfig>(path)` binds a config. The visual command controllers are bound to their commands in the same style, with `builder.BindVisual<TCommand, TController>()`.
 
@@ -503,6 +563,7 @@ Addressable content is loaded by a resource id of the project, such as `Level/Ch
 | Settings popup | animation duration, hidden scale | ScriptableObject, `IConfigService` |
 | Default settings | toggle values | ScriptableObject, `IConfigService` |
 | Default balances | balance per currency | ScriptableObject, `IConfigService` |
+| Feedback | volumes, vibration times | ScriptableObject, `IConfigService` |
 
 Bootstrap preloads all of them with `PreloadAsync`, so a round never waits for a config or a level.
 
@@ -534,7 +595,7 @@ classDiagram
 - `IConfigProvider` is the source of all configs. Another registration replaces it.
 - The config is the loaded asset, so the provider keeps it until its scope is disposed.
 
-## 10. Trade-offs
+## 11. Trade-offs
 
 - **The opening is a controller, not a state.** Cancelling needs no rollback and there are fewer commands. In return, T and cancellation cannot be tested in the pure logic module; they are tested on the controllers.
 - **The animation decides when a chest is open.** What the player sees and what the game counts never differ. In return, the round depends on the view reporting the end of the animation.

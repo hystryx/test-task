@@ -1,0 +1,17 @@
+{
+  "name": "TreasureHunt.Feedback",
+  "rootNamespace": "TreasureHunt.Feedback",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "Playtika.Controllers",
+    "MessagePipe",
+    "MessagePipe.VContainer",
+    "TreasureHunt.ResourceLoading",
+    "TreasureHunt.Config",
+    "TreasureHunt.Common",
+    "TreasureHunt.Level"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true
+}

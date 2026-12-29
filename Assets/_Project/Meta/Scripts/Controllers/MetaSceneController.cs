@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
@@ -29,14 +30,16 @@ namespace TreasureHunt.Meta
     {
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
+        private readonly IPublisher<ButtonClickedMessage> _clicks;
         private bool _settingsOpen;
         private bool _started;
 
         public MetaSceneController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene) : base(controllerFactory)
+            SceneRootView scene, IPublisher<ButtonClickedMessage> clicks) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
+            _clicks = clicks;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -49,8 +52,8 @@ namespace TreasureHunt.Meta
             view.LevelText.gameObject.SetActive(Args.HasLevel);
             view.StartButton.gameObject.SetActive(Args.HasLevel);
             view.ComingSoon.SetActive(!Args.HasLevel);
-            view.StartButton.Subscribe(Start).AddDisposables(this);
-            view.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
+            view.StartButton.Subscribe(Start, _clicks).AddDisposables(this);
+            view.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget(), _clicks).AddDisposables(this);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters, true));
         }
 

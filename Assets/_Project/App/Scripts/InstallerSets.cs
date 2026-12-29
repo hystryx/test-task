@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
+using TreasureHunt.Feedback;
 using TreasureHunt.Level;
 using TreasureHunt.Meta;
 using TreasureHunt.ResourceLoading;
@@ -21,7 +22,8 @@ namespace TreasureHunt.App
             new ConfigInstaller(),
             new CommonConfigsInstaller(),
             new LevelConfigsInstaller(),
-            new LevelSourceInstaller()
+            new LevelSourceInstaller(),
+            new FeedbackInstaller()
         };
 
         public static readonly IReadOnlyList<IInstaller> App = new IInstaller[]

@@ -43,6 +43,8 @@ namespace TreasureHunt.App.Tests
             PlayerPrefs.DeleteKey(SettingsKey);
             PlayerPrefs.DeleteKey(LevelKey);
             _shown.Clear();
+            // The real app plays its music: a test run is silent. Not restored, the app outlives the test.
+            AudioListener.volume = 0f;
         }
 
         [TearDown]

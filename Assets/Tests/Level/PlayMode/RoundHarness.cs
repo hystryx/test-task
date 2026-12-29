@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using MessagePipe;
+using NUnit.Framework;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
@@ -86,21 +87,34 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 result => Result = result);
             host.LaunchTree(_cancellation.Token);
 
-            await UniTask.WaitUntil(() =>
+            await WaitAsync(() =>
             {
                 View = Object.FindAnyObjectByType<LevelView>();
                 return View != null && View.Chests != null;
-            });
+            }, "No round screen");
             await UniTask.DelayFrame(2);
         }
 
         public async UniTask StopAsync()
         {
+            // Only the scene of this harness: AppFlowTests leaves its own scenes loaded.
+            var scene = _scene?.Value;
             _cancellation.Cancel();
             _scope?.Dispose();
             _scene?.Dispose();
             Time.timeScale = 1f;
-            await UniTask.WaitUntil(() => Object.FindAnyObjectByType<SceneRootView>() == null);
+            await WaitAsync(() => scene == null, "The level scene stays loaded");
+        }
+
+        /// <summary>A failure instead of a run that never ends.</summary>
+        private static async UniTask WaitAsync(Func<bool> condition, string failure)
+        {
+            var deadline = Time.realtimeSinceStartup + 10f;
+            while (!condition())
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, failure);
+                await UniTask.Yield();
+            }
         }
 
         public void Tap(int chest) => ExecuteEvents.Execute(View.Chests[chest].gameObject,

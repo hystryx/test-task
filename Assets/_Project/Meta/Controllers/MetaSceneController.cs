@@ -24,12 +24,13 @@ namespace TreasureHunt.Meta
         public bool HasLevel { get; }
     }
 
-    /// <summary>Placeholder Home screen.</summary>
+    /// <summary>Home: counters, settings, the current level and the start button. Completes once.</summary>
     public sealed class MetaSceneController : ControllerWithResultBase<MetaSceneArgs, MetaResult>
     {
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private bool _settingsOpen;
+        private bool _started;
 
         public MetaSceneController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene) : base(controllerFactory)
@@ -49,15 +50,22 @@ namespace TreasureHunt.Meta
             view.LevelText.gameObject.SetActive(Args.HasLevel);
             view.StartButton.gameObject.SetActive(Args.HasLevel);
             view.ComingSoon.SetActive(!Args.HasLevel);
-            view.StartClicked += () => Complete(MetaResult.StartRequested);
+            view.StartClicked += Start;
             view.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters));
         }
 
+        private void Start()
+        {
+            if (_started || !Args.HasLevel) return;
+            _started = true;
+            Complete(MetaResult.StartRequested);
+        }
+
         private async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
         {
-            if (_settingsOpen) return;
+            if (_settingsOpen || _started) return;
             _settingsOpen = true;
             await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs, SettingsPopupResult>(
                 new SettingsPopupArgs(false), cancellationToken);

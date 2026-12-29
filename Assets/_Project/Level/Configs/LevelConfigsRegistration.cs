@@ -7,9 +7,9 @@ namespace TreasureHunt.Level
     {
         public static void RegisterLevelConfigs(this IContainerBuilder builder)
         {
-            builder.Register<MockLevelConfigProvider>(Lifetime.Singleton)
-                .As<IConfigProvider<ChestOpeningConfig>, IConfigProvider<LevelOrderConfig>,
-                    IConfigProvider<LevelRewardConfig>>();
+            builder.Register<IConfigProvider<ChestOpeningConfig>, ChestOpeningConfigProvider>(Lifetime.Singleton);
+            builder.Register<IConfigProvider<LevelOrderConfig>, LevelOrderConfigProvider>(Lifetime.Singleton);
+            builder.Register<IConfigProvider<LevelRewardConfig>, LevelRewardConfigProvider>(Lifetime.Singleton);
         }
     }
 }

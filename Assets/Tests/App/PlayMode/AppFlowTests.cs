@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TreasureHunt.Common;
 using TreasureHunt.Level;
 using TreasureHunt.Meta;
+using TreasureHunt.Wallet;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -19,6 +20,20 @@ namespace TreasureHunt.App.Tests
     public sealed class AppFlowTests
     {
         private const float TimeoutSeconds = 30f;
+
+        private string _walletSave;
+
+        [SetUp]
+        public void SetUp() => _walletSave = PlayerPrefs.GetString(PlayerPrefsWalletStorage.DefaultKey, null);
+
+        /// <summary>The run earns rewards: put the player's wallet back.</summary>
+        [TearDown]
+        public void TearDown()
+        {
+            if (string.IsNullOrEmpty(_walletSave)) PlayerPrefs.DeleteKey(PlayerPrefsWalletStorage.DefaultKey);
+            else PlayerPrefs.SetString(PlayerPrefsWalletStorage.DefaultKey, _walletSave);
+            PlayerPrefs.Save();
+        }
 
         [UnityTest]
         public IEnumerator Home_Loss_Retry_Wins_Home()

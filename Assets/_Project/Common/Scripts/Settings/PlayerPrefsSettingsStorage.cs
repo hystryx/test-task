@@ -19,7 +19,10 @@ namespace TreasureHunt.Common
         {
             var data = new SettingsData();
             var json = PlayerPrefs.GetString(_key, string.Empty);
-            if (json.Length == 0) return data;
+            if (json.Length == 0)
+            {
+                return data;
+            }
 
             try
             {

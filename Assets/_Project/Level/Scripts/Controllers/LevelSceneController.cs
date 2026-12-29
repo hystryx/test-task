@@ -54,10 +54,10 @@ namespace TreasureHunt.Level
             _screen = screen;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var screen = await _resources.InstantiateAsync<LevelView>(LevelAssets.Screen, _scene.ScreenRoot,
-                cancellationToken);
+                ct);
             AddDisposable(screen);
             var view = screen.Value;
 
@@ -65,7 +65,7 @@ namespace TreasureHunt.Level
             for (var i = 0; i < chests.Length; i++)
             {
                 var chest = await _resources.InstantiateAsync<ChestView>(LevelAssets.Chest, _scene.WorldRoot,
-                    cancellationToken);
+                    ct);
                 AddDisposable(chest);
                 chests[i] = chest.Value;
             }
@@ -73,7 +73,7 @@ namespace TreasureHunt.Level
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
             view.Hud.AttemptsText.text = UpdateAttemptsController.Format(_model.Current.AttemptsLeft);
-            view.Hud.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
+            view.Hud.SettingsClicked += () => OpenSettingsAsync(ct).Forget();
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;
@@ -81,7 +81,9 @@ namespace TreasureHunt.Level
             _screen.Finish = Complete;
             _screen.FitSafeArea = Execute<SafeAreaController, SafeAreaView>;
             foreach (var counter in view.Hud.Counters.Counters)
+            {
                 _screen.ShownBalances[counter.CurrencyId] = _wallet.GetBalance(counter.CurrencyId);
+            }
 
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(
@@ -93,16 +95,22 @@ namespace TreasureHunt.Level
 
         protected override void OnStop() => Time.timeScale = 1f;
 
-        private async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
+        private async UniTaskVoid OpenSettingsAsync(CancellationToken ct)
         {
-            if (_settingsOpen) return;
+            if (_settingsOpen)
+            {
+                return;
+            }
             _settingsOpen = true;
             Time.timeScale = 0f;
             var result = await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs,
-                SettingsPopupResult>(new SettingsPopupArgs(true), cancellationToken);
+                SettingsPopupResult>(new SettingsPopupArgs(true), ct);
             Time.timeScale = 1f;
             _settingsOpen = false;
-            if (result == SettingsPopupResult.LeaveToHome) Complete(LevelResult.Left);
+            if (result == SettingsPopupResult.LeaveToHome)
+            {
+                Complete(LevelResult.Left);
+            }
         }
     }
 }

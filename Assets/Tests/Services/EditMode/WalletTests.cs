@@ -126,7 +126,10 @@ namespace TreasureHunt.Wallet.Tests
         private IWallet Create(params (string Id, long Amount)[] defaults)
         {
             var balances = new Dictionary<string, long>();
-            foreach (var (id, amount) in defaults) balances[id] = amount;
+            foreach (var (id, amount) in defaults)
+            {
+                balances[id] = amount;
+            }
             var wallet = new Wallet(new FakeConfigs(new DefaultBalances(balances)), _storage, _published);
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             return wallet;

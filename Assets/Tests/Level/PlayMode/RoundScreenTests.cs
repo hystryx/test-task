@@ -19,7 +19,10 @@ namespace TreasureHunt.Level.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown() => UniTask.ToCoroutine(async () =>
         {
-            if (_round != null) await _round.StopAsync();
+            if (_round != null)
+            {
+                await _round.StopAsync();
+            }
             _round = null;
         });
 

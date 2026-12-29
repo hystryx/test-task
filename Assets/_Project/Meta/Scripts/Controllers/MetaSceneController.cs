@@ -39,10 +39,10 @@ namespace TreasureHunt.Meta
             _scene = scene;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var screen = await _resources.InstantiateAsync<HomeView>(MetaAssets.Home, _scene.ScreenRoot,
-                cancellationToken);
+                ct);
             AddDisposable(screen);
             var view = screen.Value;
 
@@ -51,24 +51,30 @@ namespace TreasureHunt.Meta
             view.StartButton.gameObject.SetActive(Args.HasLevel);
             view.ComingSoon.SetActive(!Args.HasLevel);
             view.StartClicked += Start;
-            view.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
+            view.SettingsClicked += () => OpenSettingsAsync(ct).Forget();
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters));
         }
 
         private void Start()
         {
-            if (_started || !Args.HasLevel) return;
+            if (_started || !Args.HasLevel)
+            {
+                return;
+            }
             _started = true;
             Complete(MetaResult.StartRequested);
         }
 
-        private async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
+        private async UniTaskVoid OpenSettingsAsync(CancellationToken ct)
         {
-            if (_settingsOpen || _started) return;
+            if (_settingsOpen || _started)
+            {
+                return;
+            }
             _settingsOpen = true;
             await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs, SettingsPopupResult>(
-                new SettingsPopupArgs(false), cancellationToken);
+                new SettingsPopupArgs(false), ct);
             _settingsOpen = false;
         }
     }

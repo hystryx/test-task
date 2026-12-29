@@ -28,8 +28,14 @@ namespace TreasureHunt.Wallet
         {
             var saved = await _storage.LoadAsync(ct);
             var defaults = await _configs.LoadAsync<DefaultBalances>(DefaultBalances.ConfigKey, ct);
-            foreach (var pair in defaults.Balances) _balances[pair.Key] = pair.Value;
-            foreach (var pair in saved) _balances[pair.Key] = pair.Value;
+            foreach (var pair in defaults.Balances)
+            {
+                _balances[pair.Key] = pair.Value;
+            }
+            foreach (var pair in saved)
+            {
+                _balances[pair.Key] = pair.Value;
+            }
         }
 
         public long GetBalance(string currencyId) => _balances.TryGetValue(currencyId, out var value) ? value : 0;
@@ -44,21 +50,30 @@ namespace TreasureHunt.Wallet
         {
             ThrowIfNotPositive(amount);
             var balance = GetBalance(currencyId);
-            if (balance < amount) return false;
+            if (balance < amount)
+            {
+                return false;
+            }
             Set(currencyId, balance - amount);
             return true;
         }
 
         private static void ThrowIfNotPositive(long amount)
         {
-            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            if (amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount));
+            }
         }
 
         private void Set(string currencyId, long balance)
         {
             _balances[currencyId] = balance;
             _unsaved = true;
-            if (!_saving) SaveAsync().Forget();
+            if (!_saving)
+            {
+                SaveAsync().Forget();
+            }
             _changed.Publish(new BalanceChangedMessage(currencyId, balance));
         }
 

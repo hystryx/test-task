@@ -19,7 +19,7 @@ namespace TreasureHunt.Level
         /// <summary>Otherwise a newer command shows it.</summary>
         protected override bool IsActual() => States.Current.AttemptsLeft == States.After.AttemptsLeft;
 
-        protected override UniTask PlayAsync(CancellationToken cancellationToken)
+        protected override UniTask PlayAsync(CancellationToken ct)
         {
             _screen.View.Hud.AttemptsText.text = Format(States.After.AttemptsLeft);
             return UniTask.CompletedTask;

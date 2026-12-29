@@ -27,9 +27,13 @@ namespace TreasureHunt.ResourceLoading
 
             var instance = handle.Result;
             if (typeof(T) == typeof(GameObject))
+            {
                 return new Resource<T>((T)(object)instance, () => ReleaseInstance(handle));
+            }
             if (instance.TryGetComponent<T>(out var component))
+            {
                 return new Resource<T>(component, () => ReleaseInstance(handle));
+            }
 
             ReleaseInstance(handle);
             throw new InvalidOperationException($"No {typeof(T).Name} on the root of prefab '{key}'");
@@ -44,7 +48,9 @@ namespace TreasureHunt.ResourceLoading
             foreach (var root in handle.Result.Scene.GetRootGameObjects())
             {
                 if (root.TryGetComponent<T>(out var value))
+                {
                     return new Resource<T>(value, () => ReleaseScene(handle));
+                }
             }
 
             ReleaseScene(handle);
@@ -63,10 +69,14 @@ namespace TreasureHunt.ResourceLoading
             handle.Completed += finished =>
             {
                 if (finished.Status == AsyncOperationStatus.Succeeded)
+                {
                     completion.TrySetResult();
+                }
                 else
+                {
                     completion.TrySetException(finished.OperationException
                         ?? new InvalidOperationException($"Failed to load {typeof(TResult).Name}"));
+                }
             };
 
             try
@@ -80,7 +90,10 @@ namespace TreasureHunt.ResourceLoading
             }
             catch
             {
-                if (handle.IsValid()) Addressables.Release(handle);
+                if (handle.IsValid())
+                {
+                    Addressables.Release(handle);
+                }
                 throw;
             }
         }
@@ -88,17 +101,26 @@ namespace TreasureHunt.ResourceLoading
         // Each release checks the handle: Addressables releases scenes and instances itself when Unity unloads them.
         private static void ReleaseAsset<T>(AsyncOperationHandle<T> handle)
         {
-            if (handle.IsValid()) Addressables.Release(handle);
+            if (handle.IsValid())
+            {
+                Addressables.Release(handle);
+            }
         }
 
         private static void ReleaseInstance(AsyncOperationHandle<GameObject> handle)
         {
-            if (handle.IsValid()) Addressables.ReleaseInstance(handle);
+            if (handle.IsValid())
+            {
+                Addressables.ReleaseInstance(handle);
+            }
         }
 
         private static void ReleaseScene(AsyncOperationHandle<SceneInstance> handle)
         {
-            if (handle.IsValid()) Addressables.UnloadSceneAsync(handle);
+            if (handle.IsValid())
+            {
+                Addressables.UnloadSceneAsync(handle);
+            }
         }
 
         private sealed class Resource<T> : IResource<T>

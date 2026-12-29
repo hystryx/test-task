@@ -25,13 +25,13 @@ namespace TreasureHunt.App
             _levelSource = levelSource;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var opening = await _configs.LoadAsync<ChestOpeningConfig>(ChestOpeningConfig.ConfigKey,
-                cancellationToken);
-            var order = await _configs.LoadAsync<LevelOrderConfig>(LevelOrderConfig.ConfigKey, cancellationToken);
-            var reward = await _configs.LoadAsync<LevelRewardConfig>(LevelRewardConfig.ConfigKey, cancellationToken);
-            var levels = await _levelSource.LoadAsync(cancellationToken);
+                ct);
+            var order = await _configs.LoadAsync<LevelOrderConfig>(LevelOrderConfig.ConfigKey, ct);
+            var reward = await _configs.LoadAsync<LevelRewardConfig>(LevelRewardConfig.ConfigKey, ct);
+            var levels = await _levelSource.LoadAsync(ct);
 
             var scope = _resolver.CreateScope(builder =>
             {
@@ -48,9 +48,9 @@ namespace TreasureHunt.App
             });
             AddDisposable(scope);
 
-            await scope.Resolve<IWallet>().InitializeAsync(cancellationToken);
+            await scope.Resolve<IWallet>().InitializeAsync(ct);
             await ExecuteAndWaitResultAsync<AppFlowController>(new ResolverControllerFactory(scope),
-                cancellationToken);
+                ct);
             Complete();
         }
     }

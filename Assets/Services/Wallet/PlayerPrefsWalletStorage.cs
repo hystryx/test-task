@@ -28,7 +28,9 @@ namespace TreasureHunt.Wallet
                 try
                 {
                     foreach (var entry in JsonUtility.FromJson<Save>(json).Entries)
+                    {
                         balances[entry.CurrencyId] = entry.Balance;
+                    }
                 }
                 catch (ArgumentException exception)
                 {
@@ -45,7 +47,9 @@ namespace TreasureHunt.Wallet
             ct.ThrowIfCancellationRequested();
             var save = new Save();
             foreach (var pair in balances)
+            {
                 save.Entries.Add(new Entry { CurrencyId = pair.Key, Balance = pair.Value });
+            }
             PlayerPrefs.SetString(_key, JsonUtility.ToJson(save));
             PlayerPrefs.Save();
             return UniTask.CompletedTask;

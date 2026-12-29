@@ -43,25 +43,38 @@ namespace TreasureHunt.Common
         protected override void OnStart()
         {
             foreach (var counter in Args.View.Counters)
+            {
                 Show(counter.CurrencyId, _wallet.GetBalance(counter.CurrencyId));
+            }
 
             var manual = Args.Manual;
             if (manual == null)
+            {
                 AddDisposable(_changed.Subscribe(message => Show(message.CurrencyId, message.Balance)));
+            }
             else
+            {
                 manual.Shown += Show;
+            }
         }
 
         protected override void OnStop()
         {
-            if (Args.Manual != null) Args.Manual.Shown -= Show;
+            if (Args.Manual != null)
+            {
+                Args.Manual.Shown -= Show;
+            }
         }
 
         private void Show(string currencyId, long balance)
         {
             foreach (var counter in Args.View.Counters)
+            {
                 if (counter.CurrencyId == currencyId)
+                {
                     counter.Amount.text = balance.ToString();
+                }
+            }
         }
     }
 }

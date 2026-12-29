@@ -18,10 +18,10 @@ namespace TreasureHunt.Level
         protected override void OnStart() => _runner.RunAsync(this, CancellationToken).Forget();
 
         internal UniTask<VisualOutcome> RunAsync<TController, TCommand>(VisualCommandArgs<TCommand> args,
-            CancellationToken cancellationToken)
+            CancellationToken ct)
             where TController : VisualCommandController<TCommand>
             where TCommand : IRoundCommand =>
             ExecuteAndWaitResultAsync<TController, VisualCommandArgs<TCommand>, VisualOutcome>(args,
-                cancellationToken);
+                ct);
     }
 }

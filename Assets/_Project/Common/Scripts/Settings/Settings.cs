@@ -25,7 +25,10 @@ namespace TreasureHunt.Common
 
         public void SetEnabled(SettingId id, bool enabled)
         {
-            if (IsEnabled(id) == enabled) return;
+            if (IsEnabled(id) == enabled)
+            {
+                return;
+            }
 
             switch (id)
             {

@@ -23,9 +23,9 @@ namespace TreasureHunt.App
             _loadingScreen = loadingScreen;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var scene = await _resources.LoadSceneAsync<SceneRootView>(LevelAssets.Scene, cancellationToken);
+            var scene = await _resources.LoadSceneAsync<SceneRootView>(LevelAssets.Scene, ct);
             AddDisposable(scene);
             var scope = _resolver.CreateScope(builder =>
             {
@@ -38,7 +38,7 @@ namespace TreasureHunt.App
 
             _loadingScreen.Root.SetActive(false);
             var result = await ExecuteAndWaitResultAsync<LevelSceneController, LevelSceneArgs, LevelResult>(Args,
-                new ResolverControllerFactory(scope), cancellationToken);
+                new ResolverControllerFactory(scope), ct);
             Complete(result);
         }
     }

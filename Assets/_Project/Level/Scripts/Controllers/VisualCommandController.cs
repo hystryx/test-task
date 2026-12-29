@@ -34,9 +34,9 @@ namespace TreasureHunt.Level
 
         protected virtual bool IsActual() => true;
 
-        protected abstract UniTask PlayAsync(CancellationToken cancellationToken);
+        protected abstract UniTask PlayAsync(CancellationToken ct);
 
-        protected sealed override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected sealed override async UniTask OnFlowAsync(CancellationToken ct)
         {
             if (!IsActual())
             {
@@ -45,7 +45,7 @@ namespace TreasureHunt.Level
             }
 
             Args.Started?.Invoke();
-            await PlayAsync(cancellationToken);
+            await PlayAsync(ct);
             Complete(VisualOutcome.Completed);
         }
     }

@@ -71,7 +71,9 @@ namespace TreasureHunt.Level.Tests
                 Assert.That(level.Chests, Is.InRange(3, 12));
                 Assert.Less(level.Attempts, level.Chests);
                 foreach (var reward in level.ChestRewards)
+                {
                     CollectionAssert.Contains(CurrencyIds.All, reward.CurrencyId);
+                }
             }
         }
 

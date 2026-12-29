@@ -39,8 +39,14 @@ namespace TreasureHunt.Level
         private async UniTask OpenChestAsync(int chestIndex)
         {
             var state = _model.Current;
-            if (state.Phase != RoundPhase.Playing || state.Chests[chestIndex] != ChestState.Closed) return;
-            if (_opening != null && _openingChest == chestIndex) return;
+            if (state.Phase != RoundPhase.Playing || state.Chests[chestIndex] != ChestState.Closed)
+            {
+                return;
+            }
+            if (_opening != null && _openingChest == chestIndex)
+            {
+                return;
+            }
 
             // Cancelling is synchronous: the previous chest is closing before the next one starts.
             CancelOpening();
@@ -57,7 +63,10 @@ namespace TreasureHunt.Level
             }
             finally
             {
-                if (_opening == opening) _opening = null;
+                if (_opening == opening)
+                {
+                    _opening = null;
+                }
                 opening.Dispose();
             }
 

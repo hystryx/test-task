@@ -29,17 +29,20 @@ namespace TreasureHunt.Level
             _screen = screen;
         }
 
-        protected override async UniTask PlayAsync(CancellationToken cancellationToken)
+        protected override async UniTask PlayAsync(CancellationToken ct)
         {
             var reward = Command.Reward;
             _screen.LastRewards.Add(reward);
             var counter = _screen.View.Hud.Counters.Counters
                 .FirstOrDefault(view => view.CurrencyId == reward.CurrencyId);
             // A currency without a counter has nowhere to fly.
-            if (counter == null) return;
+            if (counter == null)
+            {
+                return;
+            }
 
             var trail = await _resources.InstantiateAsync<EffectView>(LevelAssets.FlyingRewardEffect,
-                _scene.WorldRoot, cancellationToken);
+                _scene.WorldRoot, ct);
             _screen.Keep(trail);
 
             // The chain opened one chest: the one that differs from the state before the chain.
@@ -57,7 +60,10 @@ namespace TreasureHunt.Level
                 var image = icon.GetComponent<Image>();
                 image.raycastTarget = false;
                 image.preserveAspect = true;
-                if (counter.Icon.TryGetComponent<Image>(out var source)) image.sprite = source.sprite;
+                if (counter.Icon.TryGetComponent<Image>(out var source))
+                {
+                    image.sprite = source.sprite;
+                }
 
                 var from = chest.RewardOrigin.position;
                 var depth = rect.position.z;
@@ -68,12 +74,15 @@ namespace TreasureHunt.Level
                     point.y += Arc * 4f * progress * (1f - progress);
                     rect.position = new Vector3(point.x, point.y, depth);
                     trail.Value.transform.position = new Vector3(point.x, point.y, from.z);
-                    await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                    await UniTask.Yield(PlayerLoopTiming.Update, ct);
                 }
             }
             finally
             {
-                if (icon != null) Object.Destroy(icon);
+                if (icon != null)
+                {
+                    Object.Destroy(icon);
+                }
             }
 
             trail.Value.Particles.Stop();

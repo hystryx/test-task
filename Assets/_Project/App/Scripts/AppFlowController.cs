@@ -24,32 +24,32 @@ namespace TreasureHunt.App
             _loadingScreen = loadingScreen;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var state = AppConnector.Start;
-            while (!cancellationToken.IsCancellationRequested)
+            while (!ct.IsCancellationRequested)
             {
                 _loadingScreen.Root.SetActive(true);
                 state = state == AppState.Meta
-                    ? await RunMetaAsync(cancellationToken)
-                    : await RunLevelAsync(cancellationToken);
+                    ? await RunMetaAsync(ct)
+                    : await RunLevelAsync(ct);
             }
         }
 
-        private async UniTask<AppState> RunMetaAsync(CancellationToken cancellationToken)
+        private async UniTask<AppState> RunMetaAsync(CancellationToken ct)
         {
             var args = new MetaSceneArgs(_progress.Index + 1, _progress.Index < _levels.Count);
-            await ExecuteAndWaitResultAsync<MetaScopeController, MetaSceneArgs, MetaResult>(args, cancellationToken);
+            await ExecuteAndWaitResultAsync<MetaScopeController, MetaSceneArgs, MetaResult>(args, ct);
             return AppState.Level;
         }
 
-        private async UniTask<AppState> RunLevelAsync(CancellationToken cancellationToken)
+        private async UniTask<AppState> RunLevelAsync(CancellationToken ct)
         {
             var number = _progress.Index + 1;
             var homeAfterWin = number >= _order.HomeFromLevel || number >= _levels.Count;
             var args = new LevelSceneArgs(_levels[_progress.Index], number, homeAfterWin);
             var result = await ExecuteAndWaitResultAsync<LevelScopeController, LevelSceneArgs, LevelResult>(args,
-                cancellationToken);
+                ct);
 
             switch (result)
             {

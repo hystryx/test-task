@@ -26,7 +26,7 @@ namespace TreasureHunt.Level
         protected override bool IsActual() =>
             States.Current.Chests[Command.ChestIndex] == States.After.Chests[Command.ChestIndex];
 
-        protected override async UniTask PlayAsync(CancellationToken cancellationToken)
+        protected override async UniTask PlayAsync(CancellationToken ct)
         {
             _screen.LastRewards.Clear();
             var chest = _screen.View.Chests[Command.ChestIndex];
@@ -35,12 +35,12 @@ namespace TreasureHunt.Level
             if (winning)
             {
                 var effect = await _resources.InstantiateAsync<EffectView>(LevelAssets.WinEffect, _scene.WorldRoot,
-                    cancellationToken);
+                    ct);
                 _screen.Keep(effect);
                 effect.Value.PlaceAt(chest.transform);
             }
 
-            await UniTask.Delay(TimeSpan.FromSeconds(Seconds), cancellationToken: cancellationToken);
+            await UniTask.Delay(TimeSpan.FromSeconds(Seconds), ct: ct);
         }
     }
 }

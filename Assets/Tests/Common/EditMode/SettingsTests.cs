@@ -41,7 +41,9 @@ namespace TreasureHunt.Common.Tests
             var settings = Create();
 
             foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
+            {
                 Assert.IsTrue(settings.IsEnabled(id), id.ToString());
+            }
         }
 
         [TestCase(SettingId.Sound)]
@@ -53,7 +55,9 @@ namespace TreasureHunt.Common.Tests
 
             var loaded = Create();
             foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
+            {
                 Assert.AreEqual(id != changed, loaded.IsEnabled(id), id.ToString());
+            }
         }
 
         [Test]

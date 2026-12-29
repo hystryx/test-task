@@ -160,7 +160,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
         {
             public async UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
             {
-                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(cancellationToken: ct);
+                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(ct: ct);
                 return new Instance<T>(instance);
             }
 
@@ -185,7 +185,10 @@ namespace TreasureHunt.Common.Tests.PlayMode
 
             public void Dispose()
             {
-                if (_instance != null) Addressables.ReleaseInstance(_instance);
+                if (_instance != null)
+                {
+                    Addressables.ReleaseInstance(_instance);
+                }
             }
         }
 
@@ -197,8 +200,14 @@ namespace TreasureHunt.Common.Tests.PlayMode
 
             public void SetEnabled(SettingId id, bool enabled)
             {
-                if (enabled) Disabled.Remove(id);
-                else Disabled.Add(id);
+                if (enabled)
+                {
+                    Disabled.Remove(id);
+                }
+                else
+                {
+                    Disabled.Add(id);
+                }
             }
         }
     }

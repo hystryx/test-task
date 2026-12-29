@@ -12,11 +12,16 @@ namespace TreasureHunt.Level
         public IReadOnlyList<LevelData> Parse(string json)
         {
             var file = Read(json);
-            if (file?.levels == null || file.levels.Length == 0) throw new LevelDataException(0, "levels");
+            if (file?.levels == null || file.levels.Length == 0)
+            {
+                throw new LevelDataException(0, "levels");
+            }
 
             var levels = new LevelData[file.levels.Length];
             for (var index = 0; index < levels.Length; index++)
+            {
                 levels[index] = ToLevel(file.levels[index], index + 1);
+            }
             return levels;
         }
 
@@ -34,22 +39,41 @@ namespace TreasureHunt.Level
 
         private static LevelData ToLevel(LevelDto level, int number)
         {
-            if (level.chests <= 0) throw new LevelDataException(number, "chests");
-            if (level.attempts <= 0) throw new LevelDataException(number, "attempts");
+            if (level.chests <= 0)
+            {
+                throw new LevelDataException(number, "chests");
+            }
+            if (level.attempts <= 0)
+            {
+                throw new LevelDataException(number, "attempts");
+            }
             if (level.chestRewards == null || level.chestRewards.Length == 0)
+            {
                 throw new LevelDataException(number, "chestRewards");
+            }
 
             var rewards = new RewardDefinition[level.chestRewards.Length];
             for (var index = 0; index < rewards.Length; index++)
+            {
                 rewards[index] = ToReward(level.chestRewards[index], number);
+            }
             return new LevelData(level.chests, level.attempts, rewards);
         }
 
         private static RewardDefinition ToReward(RewardDto reward, int number)
         {
-            if (string.IsNullOrEmpty(reward.currencyId)) throw new LevelDataException(number, "currencyId");
-            if (reward.min <= 0) throw new LevelDataException(number, "min");
-            if (reward.min > reward.max) throw new LevelDataException(number, "max");
+            if (string.IsNullOrEmpty(reward.currencyId))
+            {
+                throw new LevelDataException(number, "currencyId");
+            }
+            if (reward.min <= 0)
+            {
+                throw new LevelDataException(number, "min");
+            }
+            if (reward.min > reward.max)
+            {
+                throw new LevelDataException(number, "max");
+            }
             return new RewardDefinition(reward.currencyId, reward.min, reward.max);
         }
 

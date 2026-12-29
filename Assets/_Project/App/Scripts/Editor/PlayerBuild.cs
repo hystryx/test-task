@@ -24,7 +24,9 @@ namespace TreasureHunt.Build
             var group = BuildPipeline.GetBuildTargetGroup(target);
             if (EditorUserBuildSettings.activeBuildTarget != target
                 && !EditorUserBuildSettings.SwitchActiveBuildTarget(group, target))
+            {
                 throw new InvalidOperationException($"Cannot switch to {target}");
+            }
 
             var settings = AddressableAssetSettingsDefaultObject.Settings;
             var withPlayer = settings.BuildAddressablesWithPlayerBuild;
@@ -35,7 +37,9 @@ namespace TreasureHunt.Build
             {
                 AddressableAssetSettings.BuildPlayerContent(out var content);
                 if (!string.IsNullOrEmpty(content.Error))
+                {
                     throw new InvalidOperationException($"Addressables build failed: {content.Error}");
+                }
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -46,7 +50,9 @@ namespace TreasureHunt.Build
                     locationPathName = path
                 });
                 if (report.summary.result != BuildResult.Succeeded)
+                {
                     throw new InvalidOperationException($"Player build failed: {report.summary.result}");
+                }
             }
             finally
             {

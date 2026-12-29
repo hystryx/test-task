@@ -29,9 +29,9 @@ namespace TreasureHunt.Level
             _screen = screen;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var config = await _config.LoadAsync<ChestOpeningConfig>(ChestOpeningConfig.ConfigKey, cancellationToken);
+            var config = await _config.LoadAsync<ChestOpeningConfig>(ChestOpeningConfig.ConfigKey, ct);
             if (config.OpeningSeconds <= 0f)
             {
                 Complete(default);
@@ -47,7 +47,7 @@ namespace TreasureHunt.Level
             animator.SetFloat(ChestAnimation.OpeningSpeed, clipSeconds / config.OpeningSeconds);
 
             var light = await _resources.InstantiateAsync<EffectView>(LevelAssets.OpeningLightEffect,
-                _scene.WorldRoot, cancellationToken);
+                _scene.WorldRoot, ct);
             AddDisposable(light);
             light.Value.PlaceAt(_animating.transform);
 
@@ -55,14 +55,17 @@ namespace TreasureHunt.Level
             {
                 var state = animator.GetCurrentAnimatorStateInfo(0);
                 return state.IsName(ChestAnimation.Opening) && state.normalizedTime >= 1f;
-            }, cancellationToken: cancellationToken);
+            }, ct: ct);
             _animating = null;
             Complete(default);
         }
 
         protected override void OnStop()
         {
-            if (_animating != null) _animating.Animator.Play(ChestAnimation.Closing, 0, 0f);
+            if (_animating != null)
+            {
+                _animating.Animator.Play(ChestAnimation.Closing, 0, 0f);
+            }
         }
     }
 }

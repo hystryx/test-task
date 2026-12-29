@@ -47,15 +47,27 @@ namespace TreasureHunt.App.Tests
         {
             Restore(PlayerPrefsWalletStorage.DefaultKey, _walletSave);
             Restore(SettingsKey, _settingsSave);
-            if (_levelSave.HasValue) PlayerPrefs.SetInt(LevelKey, _levelSave.Value);
-            else PlayerPrefs.DeleteKey(LevelKey);
+            if (_levelSave.HasValue)
+            {
+                PlayerPrefs.SetInt(LevelKey, _levelSave.Value);
+            }
+            else
+            {
+                PlayerPrefs.DeleteKey(LevelKey);
+            }
             PlayerPrefs.Save();
         }
 
         private static void Restore(string key, string value)
         {
-            if (string.IsNullOrEmpty(value)) PlayerPrefs.DeleteKey(key);
-            else PlayerPrefs.SetString(key, value);
+            if (string.IsNullOrEmpty(value))
+            {
+                PlayerPrefs.DeleteKey(key);
+            }
+            else
+            {
+                PlayerPrefs.SetString(key, value);
+            }
         }
 
         [UnityTest]
@@ -76,7 +88,10 @@ namespace TreasureHunt.App.Tests
             Find<LossPopupView>().RetryButton.onClick.Invoke();
             yield return WaitForNone<LossPopupView>();
 
-            for (var level = 1; level <= 5; level++) yield return Win(level, level < 5 ? "Continue" : "Home");
+            for (var level = 1; level <= 5; level++)
+            {
+                yield return Win(level, level < 5 ? "Continue" : "Home");
+            }
 
             yield return WaitFor<HomeView>();
             Assert.AreEqual("Level 6", Find<HomeView>().LevelText.text);
@@ -189,13 +204,22 @@ namespace TreasureHunt.App.Tests
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
-                if (current is RoundModel model) return model;
+                if (current is RoundModel model)
+                {
+                    return model;
+                }
                 // Not IEnumerable: in the editor a controller enumerates its children instead of its fields.
                 foreach (var value in current is ICollection items ? items.Cast<object>() : Fields(current))
                 {
                     if (value == null || value is string || value is Object || value is Delegate
-                        || value.GetType().Namespace?.StartsWith("VContainer") == true) continue;
-                    if (seen.Add(value)) queue.Enqueue(value);
+                        || value.GetType().Namespace?.StartsWith("VContainer") == true)
+                    {
+                        continue;
+                    }
+                    if (seen.Add(value))
+                    {
+                        queue.Enqueue(value);
+                    }
                 }
             }
 
@@ -209,7 +233,10 @@ namespace TreasureHunt.App.Tests
             {
                 const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
                                            | BindingFlags.DeclaredOnly;
-                foreach (var field in type.GetFields(flags)) yield return field.GetValue(target);
+                foreach (var field in type.GetFields(flags))
+                {
+                    yield return field.GetValue(target);
+                }
             }
         }
 

@@ -43,38 +43,40 @@ namespace TreasureHunt.Common
             _settings = settings;
         }
 
-        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var popup = await _resources.InstantiateAsync<SettingsPopupView>(CommonAssets.SettingsPopup,
-                _scene.PopupRoot, cancellationToken);
+                _scene.PopupRoot, ct);
             AddDisposable(popup);
             var view = popup.Value;
 
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             view.HomeButton.gameObject.SetActive(Args.CanLeave);
             foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
+            {
                 view.ToggleOf(id).SetIsOnWithoutNotify(_settings.IsEnabled(id));
+            }
 
             view.Toggled += _settings.SetEnabled;
             var closing = new UniTaskCompletionSource<SettingsPopupResult>();
             view.CloseClicked += () => closing.TrySetResult(SettingsPopupResult.Closed);
             view.HomeClicked += () => closing.TrySetResult(SettingsPopupResult.LeaveToHome);
 
-            var opening = AnimateAsync(view, 0f, 1f, cancellationToken).Preserve();
-            var result = await closing.Task.AttachExternalCancellation(cancellationToken);
+            var opening = AnimateAsync(view, 0f, 1f, ct).Preserve();
+            var result = await closing.Task.AttachExternalCancellation(ct);
             await opening;
             view.Group.interactable = false;
-            await AnimateAsync(view, 1f, 0f, cancellationToken);
+            await AnimateAsync(view, 1f, 0f, ct);
             Complete(result);
         }
 
         private static async UniTask AnimateAsync(SettingsPopupView view, float from, float to,
-            CancellationToken cancellationToken)
+            CancellationToken ct)
         {
             for (var time = 0f; time < AnimationSeconds; time += Time.unscaledDeltaTime)
             {
                 Apply(view, Mathf.Lerp(from, to, time / AnimationSeconds));
-                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.Update, ct);
             }
 
             Apply(view, to);

@@ -22,12 +22,12 @@ namespace TreasureHunt.Common
             root.offsetMax = Vector2.zero;
         }
 
-        private async UniTaskVoid FollowAsync(CancellationToken cancellationToken)
+        private async UniTaskVoid FollowAsync(CancellationToken ct)
         {
             var area = default(Rect);
             var size = default(Vector2);
             // The view can be destroyed before the controller is stopped.
-            while (!cancellationToken.IsCancellationRequested && Args != null)
+            while (!ct.IsCancellationRequested && Args != null)
             {
                 var currentSize = new Vector2(Screen.width, Screen.height);
                 if (Screen.safeArea != area || currentSize != size)

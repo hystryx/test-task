@@ -30,7 +30,9 @@ namespace TreasureHunt.Level
             var index = request.ChestIndex;
             if (state.Phase != RoundPhase.Playing || index < 0 || index >= state.Chests.Count
                 || state.Chests[index] != ChestState.Closed)
+            {
                 return _model.Apply(Array.Empty<IRoundCommand>());
+            }
 
             var commands = new List<IRoundCommand>
             {

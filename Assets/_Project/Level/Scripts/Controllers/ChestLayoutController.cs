@@ -28,11 +28,11 @@ namespace TreasureHunt.Level
             FollowAreaAsync(CancellationToken).Forget();
         }
 
-        private async UniTaskVoid FollowAreaAsync(CancellationToken cancellationToken)
+        private async UniTaskVoid FollowAreaAsync(CancellationToken ct)
         {
             while (true)
             {
-                await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, ct);
                 Refit();
             }
         }
@@ -41,7 +41,10 @@ namespace TreasureHunt.Level
         {
             Args.ChestArea.GetWorldCorners(_corners);
             var area = Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
-            if (area == _fitted) return;
+            if (area == _fitted)
+            {
+                return;
+            }
             _fitted = area;
 
             var count = Args.Chests.Count;
@@ -72,7 +75,10 @@ namespace TreasureHunt.Level
                 var rows = (count + columns - 1) / columns;
                 var empty = columns * rows - count;
                 var scale = Mathf.Min(area.x / (columns * Cell.x), area.y / (rows * Cell.y), MaxScale);
-                if (scale < best.scale || (scale == best.scale && empty > bestEmpty)) continue;
+                if (scale < best.scale || (scale == best.scale && empty > bestEmpty))
+                {
+                    continue;
+                }
                 best = (columns, scale);
                 bestEmpty = empty;
             }

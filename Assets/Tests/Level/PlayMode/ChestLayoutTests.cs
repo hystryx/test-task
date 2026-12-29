@@ -18,9 +18,15 @@ namespace TreasureHunt.Level.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown() => UniTask.ToCoroutine(async () =>
         {
-            if (_round != null) await _round.StopAsync();
+            if (_round != null)
+            {
+                await _round.StopAsync();
+            }
             _round = null;
-            if (_target != null) _target.Release();
+            if (_target != null)
+            {
+                _target.Release();
+            }
         });
 
         /// <param name="top">Notch inset, pixels.</param>
@@ -64,8 +70,12 @@ namespace TreasureHunt.Level.Tests.PlayMode
             }
 
             for (var i = 0; i < bounds.Length; i++)
-            for (var j = i + 1; j < bounds.Length; j++)
-                Assert.IsFalse(bounds[i].Intersects(bounds[j]), $"Chests {i} and {j} overlap");
+            {
+                for (var j = i + 1; j < bounds.Length; j++)
+                {
+                    Assert.IsFalse(bounds[i].Intersects(bounds[j]), $"Chests {i} and {j} overlap");
+                }
+            }
 
             Assert.LessOrEqual(_round.View.Chests[0].transform.localScale.x, ChestLayoutController.MaxScale);
         });

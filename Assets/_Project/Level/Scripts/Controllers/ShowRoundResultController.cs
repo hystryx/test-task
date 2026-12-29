@@ -24,12 +24,12 @@ namespace TreasureHunt.Level
 
         protected override bool IsActual() => States.Current.Phase == States.After.Phase;
 
-        protected override async UniTask PlayAsync(CancellationToken cancellationToken)
+        protected override async UniTask PlayAsync(CancellationToken ct)
         {
             if (Command.Result == RoundPhase.Won)
             {
                 var popup = await _resources.InstantiateAsync<WinPopupView>(LevelAssets.WinPopup, _scene.PopupRoot,
-                    cancellationToken);
+                    ct);
                 _screen.Keep(popup);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
                 popup.Value.RewardText.text = Describe();
@@ -39,7 +39,7 @@ namespace TreasureHunt.Level
             else
             {
                 var popup = await _resources.InstantiateAsync<LossPopupView>(LevelAssets.LossPopup, _scene.PopupRoot,
-                    cancellationToken);
+                    ct);
                 _screen.Keep(popup);
                 popup.Value.RetryClicked += () => _screen.Finish(LevelResult.Lost);
                 _screen.FitSafeArea(popup.Value.SafeArea);

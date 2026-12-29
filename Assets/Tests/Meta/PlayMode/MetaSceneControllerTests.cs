@@ -185,7 +185,10 @@ namespace TreasureHunt.Meta.Tests
 
                 public void Dispose()
                 {
-                    if (_instance != null) Object.Destroy(_instance);
+                    if (_instance != null)
+                    {
+                        Object.Destroy(_instance);
+                    }
                 }
             }
         }

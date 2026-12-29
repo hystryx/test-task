@@ -9,7 +9,7 @@ namespace TreasureHunt.Level
     public sealed class VisualCommandMap
     {
         internal delegate UniTask<VisualOutcome> Launch(VisualPlaybackController host, IRoundCommand command,
-            VisualStates states, Action started, CancellationToken cancellationToken);
+            VisualStates states, Action started, CancellationToken ct);
 
         private readonly Dictionary<Type, Launch> _launches = new();
 
@@ -17,9 +17,9 @@ namespace TreasureHunt.Level
             where TCommand : IRoundCommand
             where TController : VisualCommandController<TCommand>
         {
-            _launches[typeof(TCommand)] = (host, command, states, started, cancellationToken) =>
+            _launches[typeof(TCommand)] = (host, command, states, started, ct) =>
                 host.RunAsync<TController, TCommand>(
-                    new VisualCommandArgs<TCommand>((TCommand)command, states, started), cancellationToken);
+                    new VisualCommandArgs<TCommand>((TCommand)command, states, started), ct);
         }
 
         internal Launch Get(Type commandType) => _launches[commandType];

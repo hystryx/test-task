@@ -29,20 +29,22 @@ namespace TreasureHunt.Level
         public void Play(RoundChain chain)
         {
             foreach (var applied in chain.Commands)
+            {
                 _queue.Enqueue((applied.Command,
                     new VisualStates(chain.Initial, applied.Before, applied.After, _model)));
+            }
 
             _added?.TrySetResult();
         }
 
-        internal async UniTask RunAsync(VisualPlaybackController host, CancellationToken cancellationToken)
+        internal async UniTask RunAsync(VisualPlaybackController host, CancellationToken ct)
         {
-            while (!cancellationToken.IsCancellationRequested)
+            while (!ct.IsCancellationRequested)
             {
                 if (_queue.Count == 0)
                 {
                     _added = new UniTaskCompletionSource();
-                    await _added.Task.AttachExternalCancellation(cancellationToken);
+                    await _added.Task.AttachExternalCancellation(ct);
                     continue;
                 }
 
@@ -51,7 +53,7 @@ namespace TreasureHunt.Level
                 try
                 {
                     outcome = await _map.Get(command.GetType())(host, command, states,
-                        () => _started.Publish(new VisualCommandStarted(command, states)), cancellationToken);
+                        () => _started.Publish(new VisualCommandStarted(command, states)), ct);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {

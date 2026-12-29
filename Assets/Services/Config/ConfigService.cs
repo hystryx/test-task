@@ -17,8 +17,10 @@ namespace TreasureHunt.Config
         public async UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class
         {
             if (!_resolver.TryResolve<IConfigProvider<TModel>>(out var provider))
+            {
                 throw new ConfigLoadException(key, typeof(TModel),
                     new InvalidOperationException("No provider is registered"));
+            }
 
             TModel model;
             try

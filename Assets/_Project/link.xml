@@ -1,6 +1,8 @@
 <!-- Controllers and services are created by reflection (VContainer): IL2CPP stripping must keep them. -->
 <linker>
   <assembly fullname="Assembly-CSharp" preserve="all"/>
+  <assembly fullname="MessagePipe" preserve="all"/>
+  <assembly fullname="MessagePipe.VContainer" preserve="all"/>
   <assembly fullname="TreasureHunt.ResourceLoading" preserve="all"/>
   <assembly fullname="TreasureHunt.Config" preserve="all"/>
   <assembly fullname="TreasureHunt.Wallet" preserve="all"/>

@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
+using TreasureHunt.Common;
 using TreasureHunt.Level;
 using TreasureHunt.Meta;
+using TreasureHunt.ResourceLoading;
+using VContainer;
 
 namespace TreasureHunt.App
 {
@@ -14,14 +17,19 @@ namespace TreasureHunt.App
         private readonly LevelOrderConfig _order;
         private readonly LevelProgress _progress;
         private readonly LoadingScreenView _loadingScreen;
+        private readonly IObjectResolver _resolver;
+        private readonly IResourceService _resources;
 
         public AppFlowController(IControllerFactory controllerFactory, IReadOnlyList<LevelData> levels,
-            LevelOrderConfig order, LevelProgress progress, LoadingScreenView loadingScreen) : base(controllerFactory)
+            LevelOrderConfig order, LevelProgress progress, LoadingScreenView loadingScreen, IObjectResolver resolver,
+            IResourceService resources) : base(controllerFactory)
         {
             _levels = levels;
             _order = order;
             _progress = progress;
             _loadingScreen = loadingScreen;
+            _resolver = resolver;
+            _resources = resources;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -39,7 +47,12 @@ namespace TreasureHunt.App
         private async UniTask<AppState> RunMetaAsync(CancellationToken ct)
         {
             var args = new MetaSceneArgs(_progress.Index + 1, _progress.Index < _levels.Count);
-            await ExecuteAndWaitResultAsync<MetaScopeController, MetaSceneArgs, MetaResult>(args, ct);
+            // Leaving the method releases the scope and the scene, also on failure and cancellation.
+            using var module = await ModuleScope.LoadAsync(_resources, _resolver, MetaAssets.Scene, InstallerSets.Meta,
+                null, ct);
+            _loadingScreen.Root.SetActive(false);
+            await ExecuteAndWaitResultAsync<MetaSceneController, MetaSceneArgs, MetaResult>(args,
+                new ResolverControllerFactory(module.Resolver), ct);
             return AppState.Level;
         }
 
@@ -48,8 +61,11 @@ namespace TreasureHunt.App
             var number = _progress.Index + 1;
             var homeAfterWin = number >= _order.HomeFromLevel || number >= _levels.Count;
             var args = new LevelSceneArgs(_levels[_progress.Index], number, homeAfterWin);
-            var result = await ExecuteAndWaitResultAsync<LevelScopeController, LevelSceneArgs, LevelResult>(args,
-                ct);
+            using var module = await ModuleScope.LoadAsync(_resources, _resolver, LevelAssets.Scene, InstallerSets.Level,
+                builder => builder.RegisterInstance(args.Level), ct);
+            _loadingScreen.Root.SetActive(false);
+            var result = await ExecuteAndWaitResultAsync<LevelSceneController, LevelSceneArgs, LevelResult>(args,
+                new ResolverControllerFactory(module.Resolver), ct);
 
             switch (result)
             {

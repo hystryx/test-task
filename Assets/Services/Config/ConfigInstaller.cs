@@ -1,10 +1,11 @@
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Config
 {
-    public static class ConfigRegistration
+    public sealed class ConfigInstaller : IInstaller
     {
-        public static void RegisterConfig(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<IConfigService, ConfigService>(Lifetime.Singleton);
         }

@@ -1,12 +1,13 @@
 using System;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Level
 {
-    public static class RoundLogicRegistration
+    /// <summary>Level scope. Needs a registered LevelData, LevelRewardConfig and IWallet.</summary>
+    public sealed class RoundLogicInstaller : IInstaller
     {
-        /// <summary>Level scope. Needs a registered LevelData, LevelRewardConfig and IWallet.</summary>
-        public static void RegisterRoundLogic(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.RegisterInstance(new Random());
             builder.Register(

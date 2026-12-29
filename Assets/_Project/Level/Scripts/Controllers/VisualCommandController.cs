@@ -5,6 +5,13 @@ using Playtika.Controllers;
 
 namespace TreasureHunt.Level
 {
+    public enum VisualOutcome
+    {
+        Completed,
+        Skipped,
+        Cancelled
+    }
+
     public readonly struct VisualCommandArgs<TCommand> where TCommand : IRoundCommand
     {
         public VisualCommandArgs(TCommand command, VisualStates states, Action started = null)

@@ -6,10 +6,7 @@ namespace TreasureHunt.App
         Level
     }
 
-    /// <summary>
-    /// Data only. Each state has its scope controller: Meta is MetaScopeController,
-    /// Level is LevelScopeController.
-    /// </summary>
+    /// <summary>Data only.</summary>
     internal static class AppConnector
     {
         public const AppState Start = AppState.Meta;

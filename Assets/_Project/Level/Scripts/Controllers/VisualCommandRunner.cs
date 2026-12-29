@@ -12,13 +12,13 @@ namespace TreasureHunt.Level
     {
         private readonly RoundModel _model;
         private readonly VisualCommandMap _map;
-        private readonly IPublisher<VisualCommandStarted> _started;
-        private readonly IPublisher<VisualCommandFinished> _finished;
+        private readonly IPublisher<VisualCommandStartedMessage> _started;
+        private readonly IPublisher<VisualCommandFinishedMessage> _finished;
         private readonly Queue<(IRoundCommand command, VisualStates states)> _queue = new();
         private UniTaskCompletionSource _added;
 
-        public VisualCommandRunner(RoundModel model, VisualCommandMap map, IPublisher<VisualCommandStarted> started,
-            IPublisher<VisualCommandFinished> finished)
+        public VisualCommandRunner(RoundModel model, VisualCommandMap map, IPublisher<VisualCommandStartedMessage> started,
+            IPublisher<VisualCommandFinishedMessage> finished)
         {
             _model = model;
             _map = map;
@@ -53,7 +53,11 @@ namespace TreasureHunt.Level
                 try
                 {
                     outcome = await _map.Get(command.GetType())(host, command, states,
-                        () => _started.Publish(new VisualCommandStarted(command, states)), ct);
+                        () => _started.Publish(new VisualCommandStartedMessage
+                        {
+                            Command = command,
+                            States = states
+                        }), ct);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
@@ -62,7 +66,12 @@ namespace TreasureHunt.Level
                 }
                 finally
                 {
-                    _finished.Publish(new VisualCommandFinished(command, states, outcome));
+                    _finished.Publish(new VisualCommandFinishedMessage
+                    {
+                        Command = command,
+                        States = states,
+                        Outcome = outcome
+                    });
                 }
             }
         }

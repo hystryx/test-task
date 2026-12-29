@@ -74,7 +74,7 @@ namespace TreasureHunt.Wallet
             {
                 SaveAsync().Forget();
             }
-            _changed.Publish(new BalanceChangedMessage(currencyId, balance));
+            _changed.Publish(new BalanceChangedMessage { CurrencyId = currencyId, Balance = balance });
         }
 
         /// <summary>One write at a time. Changes made during a write go into the next one.</summary>

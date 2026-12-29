@@ -1,13 +1,12 @@
-using MessagePipe;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Common
 {
-    public static class SettingsRegistration
+    public sealed class SettingsInstaller : IInstaller
     {
-        public static void RegisterSettings(this IContainerBuilder builder, MessagePipeOptions options)
+        public void Install(IContainerBuilder builder)
         {
-            builder.RegisterMessageBroker<SettingChanged>(options);
             builder.Register<ISettingsStorage>(
                 _ => new PlayerPrefsSettingsStorage(PlayerPrefsSettingsStorage.DefaultKey), Lifetime.Singleton);
             builder.Register<ISettings, Settings>(Lifetime.Singleton);

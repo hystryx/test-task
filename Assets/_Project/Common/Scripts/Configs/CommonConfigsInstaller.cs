@@ -1,12 +1,13 @@
 using TreasureHunt.Config;
 using TreasureHunt.Wallet;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Common
 {
-    public static class DefaultBalancesRegistration
+    public sealed class CommonConfigsInstaller : IInstaller
     {
-        public static void RegisterDefaultBalances(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<IConfigProvider<DefaultBalances>, DefaultBalancesProvider>(Lifetime.Singleton);
         }

@@ -1,10 +1,11 @@
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.ResourceLoading
 {
-    public static class ResourceLoadingRegistration
+    public sealed class ResourceLoadingInstaller : IInstaller
     {
-        public static void RegisterResourceLoading(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<IResourceService, AddressablesResourceService>(Lifetime.Singleton);
         }

@@ -1,11 +1,8 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using MessagePipe;
 using Playtika.Controllers;
-using TreasureHunt.Common;
 using TreasureHunt.Config;
 using TreasureHunt.Level;
-using TreasureHunt.Wallet;
 using VContainer;
 
 namespace TreasureHunt.App
@@ -35,22 +32,20 @@ namespace TreasureHunt.App
 
             var scope = _resolver.CreateScope(builder =>
             {
-                var messages = builder.RegisterMessagePipe();
-                builder.RegisterWallet(messages);
-                builder.RegisterSettings(messages);
-                builder.RegisterLevelMessages(messages);
                 builder.RegisterInstance(opening);
                 builder.RegisterInstance(order);
                 builder.RegisterInstance(reward);
                 builder.RegisterInstance(levels);
-                builder.Register<ILevelProgressStorage, PlayerPrefsLevelProgressStorage>(Lifetime.Singleton);
-                builder.Register<LevelProgress>(Lifetime.Singleton);
+                foreach (var installer in InstallerSets.App)
+                {
+                    installer.Install(builder);
+                }
             });
             AddDisposable(scope);
 
-            await scope.Resolve<IWallet>().InitializeAsync(ct);
-            await ExecuteAndWaitResultAsync<AppFlowController>(new ResolverControllerFactory(scope),
-                ct);
+            var factory = new ResolverControllerFactory(scope);
+            await ExecuteAndWaitResultAsync<AppSetupController>(factory, ct);
+            await ExecuteAndWaitResultAsync<AppFlowController>(factory, ct);
             Complete();
         }
     }

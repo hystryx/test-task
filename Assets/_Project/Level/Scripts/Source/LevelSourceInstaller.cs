@@ -1,10 +1,11 @@
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Level
 {
-    public static class LevelSourceRegistration
+    public sealed class LevelSourceInstaller : IInstaller
     {
-        public static void RegisterLevelSource(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<LevelDataParser>(Lifetime.Singleton);
             builder.Register<ILevelSource, JsonLevelSource>(Lifetime.Singleton);

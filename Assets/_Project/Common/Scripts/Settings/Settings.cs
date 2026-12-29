@@ -6,10 +6,10 @@ namespace TreasureHunt.Common
     internal sealed class Settings : ISettings
     {
         private readonly ISettingsStorage _storage;
-        private readonly IPublisher<SettingChanged> _changed;
+        private readonly IPublisher<SettingChangedMessage> _changed;
         private readonly SettingsData _data;
 
-        public Settings(ISettingsStorage storage, IPublisher<SettingChanged> changed)
+        public Settings(ISettingsStorage storage, IPublisher<SettingChangedMessage> changed)
         {
             _storage = storage;
             _changed = changed;
@@ -44,7 +44,7 @@ namespace TreasureHunt.Common
             }
 
             _storage.Save(_data);
-            _changed.Publish(new SettingChanged(id, enabled));
+            _changed.Publish(new SettingChangedMessage { Id = id, Enabled = enabled });
         }
     }
 }

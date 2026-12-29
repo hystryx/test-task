@@ -1,13 +1,12 @@
-using MessagePipe;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Wallet
 {
-    public static class WalletRegistration
+    public sealed class WalletInstaller : IInstaller
     {
-        public static void RegisterWallet(this IContainerBuilder builder, MessagePipeOptions options)
+        public void Install(IContainerBuilder builder)
         {
-            builder.RegisterMessageBroker<BalanceChangedMessage>(options);
             builder.Register<IWalletStorage>(_ => new PlayerPrefsWalletStorage(PlayerPrefsWalletStorage.DefaultKey),
                 Lifetime.Singleton);
             builder.Register<IWallet, Wallet>(Lifetime.Singleton);

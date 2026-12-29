@@ -1,11 +1,12 @@
 using TreasureHunt.Config;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Level
 {
-    public static class LevelConfigsRegistration
+    public sealed class LevelConfigsInstaller : IInstaller
     {
-        public static void RegisterLevelConfigs(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<IConfigProvider<ChestOpeningConfig>, ChestOpeningConfigProvider>(Lifetime.Singleton);
             builder.Register<IConfigProvider<LevelOrderConfig>, LevelOrderConfigProvider>(Lifetime.Singleton);

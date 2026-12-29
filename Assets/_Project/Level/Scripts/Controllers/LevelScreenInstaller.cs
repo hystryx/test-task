@@ -1,19 +1,12 @@
-using MessagePipe;
 using VContainer;
+using VContainer.Unity;
 
 namespace TreasureHunt.Level
 {
-    public static class LevelScreenRegistration
+    /// <summary>Level scope. Controllers need no registration.</summary>
+    public sealed class LevelScreenInstaller : IInstaller
     {
-        /// <summary>App scope, so that subscribers outside the level scope can listen.</summary>
-        public static void RegisterLevelMessages(this IContainerBuilder builder, MessagePipeOptions options)
-        {
-            builder.RegisterMessageBroker<VisualCommandStarted>(options);
-            builder.RegisterMessageBroker<VisualCommandFinished>(options);
-        }
-
-        /// <summary>Level scope. Controllers need no registration.</summary>
-        public static void RegisterLevelScreen(this IContainerBuilder builder)
+        public void Install(IContainerBuilder builder)
         {
             builder.Register<RoundScreen>(Lifetime.Scoped);
             builder.Register<VisualCommandRunner>(Lifetime.Scoped);

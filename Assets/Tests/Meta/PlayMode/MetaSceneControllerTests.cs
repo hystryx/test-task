@@ -1,0 +1,211 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using MessagePipe;
+using NUnit.Framework;
+using Playtika.Controllers;
+using TreasureHunt.Common;
+using TreasureHunt.ResourceLoading;
+using TreasureHunt.Wallet;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using VContainer;
+using VContainer.Internal;
+using Object = UnityEngine.Object;
+
+namespace TreasureHunt.Meta.Tests
+{
+    /// <summary>Runs the Home controller in the meta scene with the real prefabs and fake services.</summary>
+    public sealed class MetaSceneControllerTests
+    {
+        private readonly List<MetaResult> _results = new List<MetaResult>();
+        private CancellationTokenSource _stop;
+        private IObjectResolver _resolver;
+        private HomeView _view;
+
+        [SetUp]
+        public void SetUp() => _results.Clear();
+
+        [TearDown]
+        public void TearDown()
+        {
+            _stop?.Cancel();
+            _stop?.Dispose();
+            _resolver?.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator StartButton_CompletesWithStartRequested()
+        {
+            yield return Launch(new MetaSceneArgs(5, true));
+
+            Assert.AreEqual("Level 5", _view.LevelText.text);
+            Assert.IsTrue(_view.StartButton.gameObject.activeInHierarchy);
+            Assert.IsFalse(_view.ComingSoon.activeSelf);
+            _view.StartButton.onClick.Invoke();
+            yield return null;
+
+            CollectionAssert.AreEqual(new[] { MetaResult.StartRequested }, _results);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleTap_StartsOneRound()
+        {
+            yield return Launch(new MetaSceneArgs(1, true));
+
+            var button = _view.StartButton;
+            button.onClick.Invoke();
+            button.onClick.Invoke();
+            yield return null;
+
+            CollectionAssert.AreEqual(new[] { MetaResult.StartRequested }, _results);
+        }
+
+        [UnityTest]
+        public IEnumerator AfterLastLevel_ShowsNonClickableComingSoon()
+        {
+            yield return Launch(new MetaSceneArgs(11, false));
+
+            Assert.IsTrue(_view.ComingSoon.activeInHierarchy);
+            Assert.IsFalse(_view.StartButton.gameObject.activeSelf);
+            Assert.IsFalse(_view.LevelText.gameObject.activeSelf);
+            Assert.IsNull(_view.ComingSoon.GetComponentInChildren<UnityEngine.UI.Selectable>());
+            _view.StartButton.onClick.Invoke();
+            yield return null;
+
+            CollectionAssert.IsEmpty(_results);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsButton_OpensOnePopupWithoutLeave()
+        {
+            yield return Launch(new MetaSceneArgs(1, true));
+
+            _view.SettingsButton.onClick.Invoke();
+            _view.SettingsButton.onClick.Invoke();
+            yield return null;
+
+            var popups = Object.FindObjectsByType<SettingsPopupView>(FindObjectsSortMode.None);
+            Assert.AreEqual(1, popups.Length);
+            Assert.IsFalse(popups[0].HomeButton.gameObject.activeSelf);
+        }
+
+        private IEnumerator Launch(MetaSceneArgs args)
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaAssets.Scene,
+                new LoadSceneParameters(LoadSceneMode.Single));
+
+            var builder = new ContainerBuilder();
+            builder.RegisterMessagePipe();
+            builder.RegisterInstance(Object.FindAnyObjectByType<SceneRootView>());
+            builder.RegisterInstance<IResourceService>(new PrefabResources());
+            builder.RegisterInstance<IWallet>(new EmptyWallet());
+            builder.RegisterInstance<ISettings>(new DefaultSettings());
+            builder.RegisterMessageBroker<BalanceChangedMessage>(new MessagePipeOptions());
+            _resolver = builder.Build();
+
+            _stop = new CancellationTokenSource();
+            new Host(new Factory(_resolver), args, _results).LaunchTree(_stop.Token);
+            yield return null;
+            _view = Object.FindAnyObjectByType<HomeView>();
+            Assert.IsNotNull(_view);
+        }
+
+        private sealed class Host : RootController
+        {
+            private readonly MetaSceneArgs _args;
+            private readonly List<MetaResult> _results;
+
+            public Host(IControllerFactory factory, MetaSceneArgs args, List<MetaResult> results) : base(factory)
+            {
+                _args = args;
+                _results = results;
+            }
+
+            protected override void OnStart()
+            {
+                base.OnStart();
+                RunAsync().Forget();
+            }
+
+            private async UniTaskVoid RunAsync() => _results.Add(
+                await ExecuteAndWaitResultAsync<MetaSceneController, MetaSceneArgs, MetaResult>(_args,
+                    CancellationToken));
+        }
+
+        private sealed class Factory : IControllerFactory
+        {
+            private readonly IObjectResolver _resolver;
+
+            public Factory(IObjectResolver resolver) => _resolver = resolver;
+
+            public IController Create<T>() where T : class, IController =>
+                (IController)InjectorCache.GetOrBuild(typeof(T)).CreateInstance(_resolver,
+                    new IInjectParameter[] { new SelfParameter(this) });
+        }
+
+        private sealed class SelfParameter : IInjectParameter
+        {
+            private readonly IControllerFactory _factory;
+
+            public SelfParameter(IControllerFactory factory) => _factory = factory;
+
+            public bool Match(Type parameterType, string parameterName) => parameterType == typeof(IControllerFactory);
+
+            public object GetValue(IObjectResolver resolver) => _factory;
+        }
+
+        private sealed class PrefabResources : IResourceService
+        {
+            public UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
+            {
+                var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(key), parent);
+                return UniTask.FromResult<IResource<T>>(new Instance<T>(instance));
+            }
+
+            public UniTask<IResource<T>> LoadAssetAsync<T>(string key, CancellationToken ct) =>
+                throw new NotSupportedException();
+
+            public UniTask<IResource<T>> LoadSceneAsync<T>(string key, CancellationToken ct) =>
+                throw new NotSupportedException();
+
+            private sealed class Instance<T> : IResource<T>
+            {
+                private readonly GameObject _instance;
+
+                public Instance(GameObject instance) => _instance = instance;
+
+                public T Value => _instance.GetComponent<T>();
+
+                public void Dispose()
+                {
+                    if (_instance != null) Object.Destroy(_instance);
+                }
+            }
+        }
+
+        private sealed class EmptyWallet : IWallet
+        {
+            public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
+            public long GetBalance(string currencyId) => 0;
+            public void Add(string currencyId, long amount) => throw new NotSupportedException();
+            public bool TrySpend(string currencyId, long amount) => false;
+        }
+
+        private sealed class DefaultSettings : ISettings
+        {
+            public bool IsEnabled(SettingId id) => true;
+
+            public void SetEnabled(SettingId id, bool enabled)
+            {
+            }
+        }
+    }
+}
+#endif

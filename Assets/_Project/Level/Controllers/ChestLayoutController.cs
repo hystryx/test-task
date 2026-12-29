@@ -60,15 +60,21 @@ namespace TreasureHunt.Level
             }
         }
 
-        /// <summary>Of all column counts the one with the largest chests; on a tie the wider grid.</summary>
+        /// <summary>
+        /// Of all column counts the one with the largest chests; on a tie the fuller grid, then the wider one.
+        /// </summary>
         internal static (int columns, float scale) Fit(int count, Vector2 area)
         {
             var best = (columns: 1, scale: 0f);
+            var bestEmpty = int.MaxValue;
             for (var columns = 1; columns <= count; columns++)
             {
                 var rows = (count + columns - 1) / columns;
+                var empty = columns * rows - count;
                 var scale = Mathf.Min(area.x / (columns * Cell.x), area.y / (rows * Cell.y), MaxScale);
-                if (scale >= best.scale) best = (columns, scale);
+                if (scale < best.scale || (scale == best.scale && empty > bestEmpty)) continue;
+                best = (columns, scale);
+                bestEmpty = empty;
             }
 
             return best;

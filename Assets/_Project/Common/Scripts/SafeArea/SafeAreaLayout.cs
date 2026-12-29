@@ -1,7 +1,8 @@
+#nullable enable
 using System;
 using UnityEngine;
 
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     public readonly struct SafeAreaAnchors
     {

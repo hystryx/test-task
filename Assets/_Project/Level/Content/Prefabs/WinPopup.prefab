@@ -439,7 +439,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fddf0f2738500b143b76f69931ec4c0c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Superb.SafeArea::Superb.Core.Utilities.SafeAreaRoot
+  m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.SafeAreaRoot
   _adjustEdges: 15
   _keepClearOfBanner: 0
   _drawGizmos: 1

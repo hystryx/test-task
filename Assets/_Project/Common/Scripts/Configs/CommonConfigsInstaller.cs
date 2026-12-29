@@ -6,6 +6,7 @@ using VContainer.Unity;
 
 [assembly: InternalsVisibleTo("TreasureHunt.Common.Tests")]
 [assembly: InternalsVisibleTo("TreasureHunt.Common.Tests.PlayMode")]
+[assembly: InternalsVisibleTo("TreasureHunt.Level.Tests.PlayMode")]
 
 namespace TreasureHunt.Common
 {

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     internal readonly struct SafeAreaAdjustment
     {

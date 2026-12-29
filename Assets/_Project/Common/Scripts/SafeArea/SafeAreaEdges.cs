@@ -1,6 +1,6 @@
 using System;
 
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     [Flags]
     public enum SafeAreaEdges

@@ -439,7 +439,7 @@ A particle effect is played by `EffectService`. Its handle goes to the controlle
 
 - iOS and Android, portrait only.
 - `CanvasScaler`: Scale With Screen Size, reference 1080×1920. It matches width on screens narrower than 9:16 and height on wider ones, such as tablets.
-- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaRoot` (package `com.superb.safearea`, on the `SafeArea` object of every screen and popup) keeps it so every frame. Outside iOS it leaves at least 34 dp at the top and bottom.
+- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaRoot` (in `Common/Scripts/SafeArea`, on the `SafeArea` object of every screen and popup) keeps it so every frame. Outside iOS it leaves at least 34 dp at the top and bottom.
 - `ChestArea` is the free space between the top panel and the bottom edge of the safe area. The chest grid is fitted into it once, when the round starts: of all column counts the one with the largest chests wins, and chest size has an upper limit so that tablets do not get giant chests.
 - Buttons are at least 48 dp (Android) or 44 pt (iOS).
 - Check on: 9:16, 9:19.5 with a notch, 9:21, 3:4 tablet; with 3 and with 12 chests.

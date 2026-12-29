@@ -1,4 +1,4 @@
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     internal static class BannerSizes
     {

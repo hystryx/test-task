@@ -2,7 +2,6 @@ using System.Collections;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
-using Superb.Core.Utilities;
 using TMPro;
 using TreasureHunt.Common;
 using UnityEngine;

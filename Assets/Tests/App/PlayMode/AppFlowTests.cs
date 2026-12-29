@@ -262,7 +262,7 @@ namespace TreasureHunt.App.Tests
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
             yield return WaitFor<HomeView>();
             var camera = Find<HomeView>().GetComponentInParent<Canvas>().rootCanvas.worldCamera;
-            var safeArea = Type.GetType("Superb.Core.Utilities.SafeArea, Superb.SafeArea")!.GetField("SystemOverride",
+            var safeArea = Type.GetType("TreasureHunt.Common.SafeArea, TreasureHunt.Common")!.GetField("SystemOverride",
                 BindingFlags.Static | BindingFlags.NonPublic)!;
             var sizes = new[]
             {

@@ -1,6 +1,7 @@
+#nullable enable
 using UnityEngine;
 
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     public static class SafeArea
     {

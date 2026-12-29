@@ -2,7 +2,6 @@
   "name": "TreasureHunt.Level.Tests.PlayMode",
   "rootNamespace": "TreasureHunt.Level.Tests.PlayMode",
   "references": [
-    "Superb.SafeArea",
     "UniTask",
     "VContainer",
     "Playtika.Controllers",

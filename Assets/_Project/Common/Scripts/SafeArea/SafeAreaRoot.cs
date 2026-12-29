@@ -1,7 +1,8 @@
+#nullable enable
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Superb.Core.Utilities
+namespace TreasureHunt.Common
 {
     [ExecuteAlways]
     [RequireComponent(typeof(RectTransform))]

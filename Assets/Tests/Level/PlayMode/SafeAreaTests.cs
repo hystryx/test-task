@@ -2,7 +2,7 @@ using System.Collections;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
-using Superb.Core.Utilities;
+using TreasureHunt.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
 

@@ -120,8 +120,8 @@ namespace TreasureHunt.Level
             var definition = definitions[_model.Random.Next(definitions.Count)];
             var range = definition.MaxAmount - definition.MinAmount + 1;
             var amount = definition.MinAmount + (long)(_model.Random.NextDouble() * range);
-            _wallet.Add(definition.CurrencyId, amount);
-            return new GrantRewardCommand(new Reward(definition.CurrencyId, amount));
+            _wallet.Add(definition.Currency, amount);
+            return new GrantRewardCommand(new Reward(definition.Currency, amount));
         }
 
         private sealed class Opening : IDisposable

@@ -125,7 +125,7 @@ namespace TreasureHunt.Meta.Tests
 
         private IEnumerator Launch(MetaSceneArgs args)
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaAssets.Scene,
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaSceneController.Scene,
                 new LoadSceneParameters(LoadSceneMode.Single));
 
             var builder = new ContainerBuilder();
@@ -231,9 +231,9 @@ namespace TreasureHunt.Meta.Tests
         private sealed class EmptyWallet : IWallet
         {
             public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
-            public long GetBalance(string currencyId) => 0;
-            public void Add(string currencyId, long amount) => throw new NotSupportedException();
-            public bool TrySpend(string currencyId, long amount) => false;
+            public long GetBalance(Currency currency) => 0;
+            public void Add(Currency currency, long amount) => throw new NotSupportedException();
+            public bool TrySpend(Currency currency, long amount) => false;
         }
 
         private sealed class DefaultSettings : ISettings

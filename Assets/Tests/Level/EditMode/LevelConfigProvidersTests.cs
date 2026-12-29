@@ -1,10 +1,11 @@
-using Cysharp.Threading.Tasks;
-using NUnit.Framework;
 using System.Linq;
 using System.Threading;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
 using TreasureHunt.ResourceLoading;
+using TreasureHunt.Wallet;
 using UnityEngine;
 using VContainer;
 
@@ -49,7 +50,7 @@ namespace TreasureHunt.Level.Tests
         {
             var config = Load<LevelRewardConfig>();
 
-            CollectionAssert.IsSupersetOf(config.Rewards.Select(reward => reward.CurrencyId), CurrencyIds.All);
+            CollectionAssert.IsSupersetOf(config.Rewards.Select(reward => reward.Currency), Currency.All);
             foreach (var reward in config.Rewards)
             {
                 Assert.Greater(reward.MinAmount, 0);

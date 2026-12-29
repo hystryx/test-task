@@ -32,8 +32,8 @@ namespace TreasureHunt.Wallet.Tests
 
             var wallet = Create(("coins", 100), ("gems", 5));
 
-            Assert.AreEqual(7, wallet.GetBalance("coins"));
-            Assert.AreEqual(5, wallet.GetBalance("gems"));
+            Assert.AreEqual(7, wallet.GetBalance(Currency.Coins));
+            Assert.AreEqual(5, wallet.GetBalance(Currency.Gems));
         }
 
         [Test]
@@ -41,9 +41,9 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 1));
 
-            wallet.Add("coins", 10);
+            wallet.Add(Currency.Coins, 10);
 
-            Assert.AreEqual(11, wallet.GetBalance("coins"));
+            Assert.AreEqual(11, wallet.GetBalance(Currency.Coins));
             Assert.AreEqual(11, _storage.Writes[0]["coins"]);
             Assert.AreEqual(("coins", 11L), _published.Messages[0]);
         }
@@ -53,8 +53,8 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 10));
 
-            Assert.IsTrue(wallet.TrySpend("coins", 10));
-            Assert.AreEqual(0, wallet.GetBalance("coins"));
+            Assert.IsTrue(wallet.TrySpend(Currency.Coins, 10));
+            Assert.AreEqual(0, wallet.GetBalance(Currency.Coins));
             Assert.AreEqual(0, _storage.Writes[0]["coins"]);
         }
 
@@ -63,8 +63,8 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 10));
 
-            Assert.IsFalse(wallet.TrySpend("coins", 11));
-            Assert.AreEqual(10, wallet.GetBalance("coins"));
+            Assert.IsFalse(wallet.TrySpend(Currency.Coins, 11));
+            Assert.AreEqual(10, wallet.GetBalance(Currency.Coins));
             Assert.IsEmpty(_storage.Writes);
             Assert.IsEmpty(_published.Messages);
         }
@@ -75,9 +75,9 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 10));
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.Add("coins", amount));
-            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.TrySpend("coins", amount));
-            Assert.AreEqual(10, wallet.GetBalance("coins"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.Add(Currency.Coins, amount));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.TrySpend(Currency.Coins, amount));
+            Assert.AreEqual(10, wallet.GetBalance(Currency.Coins));
         }
 
         [Test]
@@ -85,10 +85,10 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 10));
 
-            Assert.AreEqual(0, wallet.GetBalance("keys"));
-            Assert.IsFalse(wallet.TrySpend("keys", 1));
-            wallet.Add("keys", 2);
-            Assert.AreEqual(2, wallet.GetBalance("keys"));
+            Assert.AreEqual(0, wallet.GetBalance(Keys));
+            Assert.IsFalse(wallet.TrySpend(Keys, 1));
+            wallet.Add(Keys, 2);
+            Assert.AreEqual(2, wallet.GetBalance(Keys));
         }
 
         [Test]
@@ -97,9 +97,9 @@ namespace TreasureHunt.Wallet.Tests
             var wallet = Create(("coins", 0));
             var first = _storage.Hold();
 
-            wallet.Add("coins", 1);
-            wallet.Add("coins", 2);
-            wallet.Add("coins", 3);
+            wallet.Add(Currency.Coins, 1);
+            wallet.Add(Currency.Coins, 2);
+            wallet.Add(Currency.Coins, 3);
             Assert.AreEqual(1, _storage.Writes.Count);
 
             first.TrySetResult();
@@ -114,13 +114,13 @@ namespace TreasureHunt.Wallet.Tests
         {
             var wallet = Create(("coins", 0));
             var first = _storage.Hold();
-            wallet.Add("coins", 1);
+            wallet.Add(Currency.Coins, 1);
             LogAssert.Expect(LogType.Exception, new Regex("Disk full"));
 
             first.TrySetException(new IOException("Disk full"));
-            wallet.Add("coins", 2);
+            wallet.Add(Currency.Coins, 2);
 
-            Assert.AreEqual(3, wallet.GetBalance("coins"));
+            Assert.AreEqual(3, wallet.GetBalance(Currency.Coins));
             Assert.AreEqual(3, _storage.Writes[1]["coins"]);
         }
 
@@ -134,6 +134,8 @@ namespace TreasureHunt.Wallet.Tests
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             return wallet;
         }
+
+        private static readonly Currency Keys = new("keys", "currency.keys", "Keys");
 
         private sealed class FakeConfigs : IConfigService
         {
@@ -177,7 +179,7 @@ namespace TreasureHunt.Wallet.Tests
             public List<(string, long)> Messages { get; } = new();
 
             public void Publish(BalanceChangedMessage message) =>
-                Messages.Add((message.CurrencyId, message.Balance));
+                Messages.Add((message.Currency.Id, message.Balance));
         }
     }
 }

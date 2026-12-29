@@ -1,5 +1,9 @@
+using System.Runtime.CompilerServices;
 using VContainer;
 using VContainer.Unity;
+
+[assembly: InternalsVisibleTo("TreasureHunt.Level.Tests")]
+[assembly: InternalsVisibleTo("TreasureHunt.Level.Tests.PlayMode")]
 
 namespace TreasureHunt.Level
 {

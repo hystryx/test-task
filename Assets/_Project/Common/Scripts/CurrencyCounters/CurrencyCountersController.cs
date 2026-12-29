@@ -35,20 +35,20 @@ namespace TreasureHunt.Common
         {
             foreach (var counter in Args.View.Counters)
             {
-                Show(counter.CurrencyId, _wallet.GetBalance(counter.CurrencyId));
+                Show(counter.Currency, _wallet.GetBalance(counter.Currency));
             }
 
             if (Args.FollowsWallet)
             {
-                _changed.Subscribe(message => Show(message.CurrencyId, message.Balance)).AddDisposables(this);
+                _changed.Subscribe(message => Show(message.Currency, message.Balance)).AddDisposables(this);
             }
         }
 
-        private void Show(string currencyId, long balance)
+        private void Show(Currency currency, long balance)
         {
             foreach (var counter in Args.View.Counters)
             {
-                if (counter.CurrencyId == currencyId)
+                if (counter.Currency.Equals(currency))
                 {
                     counter.Amount.text = balance.ToString();
                 }

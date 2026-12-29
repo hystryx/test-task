@@ -10,6 +10,9 @@ namespace TreasureHunt.Level
     /// <summary>Shows the win or loss popup. Its button completes the round screen.</summary>
     internal sealed class ShowRoundResultController : VisualCommandController<FinishRoundCommand>
     {
+        private const string WinPopup = "Assets/_Project/Level/Content/Prefabs/WinPopup.prefab";
+        private const string LossPopup = "Assets/_Project/Level/Content/Prefabs/LossPopup.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -28,7 +31,7 @@ namespace TreasureHunt.Level
         {
             if (Command.Result == RoundPhase.Won)
             {
-                var popup = await _resources.InstantiateAsync<WinPopupView>(LevelAssets.WinPopup, _scene.PopupRoot,
+                var popup = await _resources.InstantiateAsync<WinPopupView>(WinPopup, _scene.PopupRoot,
                     ct);
                 _screen.Keep(popup);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
@@ -38,7 +41,7 @@ namespace TreasureHunt.Level
             }
             else
             {
-                var popup = await _resources.InstantiateAsync<LossPopupView>(LevelAssets.LossPopup, _scene.PopupRoot,
+                var popup = await _resources.InstantiateAsync<LossPopupView>(LossPopup, _scene.PopupRoot,
                     ct);
                 _screen.Keep(popup);
                 _screen.Keep(popup.Value.RetryButton.Listen(() => _screen.Finish(LevelResult.Lost)));
@@ -49,9 +52,8 @@ namespace TreasureHunt.Level
         /// <summary>One line per currency of what the last chest gave.</summary>
         private string Describe() => string.Join("\n", _screen.LastRewards
             .AsValueEnumerable()
-            .GroupBy(reward => reward.CurrencyId)
-            .Select(group => $"+{group.AsValueEnumerable().Sum(reward => reward.Amount)} " +
-                             char.ToUpperInvariant(group.Key[0]) + group.Key.Substring(1))
+            .GroupBy(reward => reward.Currency)
+            .Select(group => $"+{group.AsValueEnumerable().Sum(reward => reward.Amount)} {group.Key.Name}")
             .ToArray());
     }
 }

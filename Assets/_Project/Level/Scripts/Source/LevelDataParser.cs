@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TreasureHunt.Wallet;
 using UnityEngine;
 
 namespace TreasureHunt.Level
@@ -75,7 +76,7 @@ namespace TreasureHunt.Level
 
         private static RewardDefinition ToReward(RewardDto reward, int number)
         {
-            if (string.IsNullOrEmpty(reward.currencyId))
+            if (!Currency.TryFind(reward.currencyId, out var currency))
             {
                 throw new LevelDataException(number, "currencyId");
             }
@@ -87,7 +88,7 @@ namespace TreasureHunt.Level
             {
                 throw new LevelDataException(number, "max");
             }
-            return new RewardDefinition(reward.currencyId, reward.min, reward.max);
+            return new RewardDefinition(currency, reward.min, reward.max);
         }
 
         // Field names are the JSON keys.

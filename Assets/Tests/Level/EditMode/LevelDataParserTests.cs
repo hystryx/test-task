@@ -1,6 +1,7 @@
 using System.IO;
 using NUnit.Framework;
 using TreasureHunt.Common;
+using TreasureHunt.Wallet;
 
 namespace TreasureHunt.Level.Tests
 {
@@ -22,7 +23,7 @@ namespace TreasureHunt.Level.Tests
             Assert.AreEqual(2, levels[0].Attempts);
             Assert.AreEqual(4, levels[1].Chests);
             var gems = levels[1].ChestRewards[1];
-            Assert.AreEqual(CurrencyIds.Gems, gems.CurrencyId);
+            Assert.AreEqual(Currency.Gems, gems.Currency);
             Assert.AreEqual(1, gems.MinAmount);
             Assert.AreEqual(1, gems.MaxAmount);
         }
@@ -34,6 +35,7 @@ namespace TreasureHunt.Level.Tests
         [TestCase("[" + Reward + "]", "[]", "chestRewards")]
         [TestCase(",\"chestRewards\":[" + Reward + "]", "", "chestRewards")]
         [TestCase("\"currencyId\":\"coins\",", "", "currencyId")]
+        [TestCase("\"currencyId\":\"coins\"", "\"currencyId\":\"keys\"", "currencyId")]
         [TestCase("\"min\":5,", "", "min")]
         [TestCase("\"min\":5", "\"min\":11", "max")]
         [TestCase(",\"max\":10", "", "max")]
@@ -63,7 +65,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void Parse_RealFile_HasTenWinnableAndLosableLevels()
         {
-            var levels = new LevelDataParser().Parse(File.ReadAllText(LevelAssets.Levels));
+            var levels = new LevelDataParser().Parse(File.ReadAllText(JsonLevelSource.Levels));
 
             Assert.AreEqual(10, levels.Count);
             foreach (var level in levels)
@@ -72,7 +74,7 @@ namespace TreasureHunt.Level.Tests
                 Assert.Less(level.Attempts, level.Chests);
                 foreach (var reward in level.ChestRewards)
                 {
-                    CollectionAssert.Contains(CurrencyIds.All, reward.CurrencyId);
+                    CollectionAssert.Contains(Currency.All, reward.Currency);
                 }
             }
         }

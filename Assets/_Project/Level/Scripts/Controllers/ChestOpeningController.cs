@@ -14,6 +14,8 @@ namespace TreasureHunt.Level
     /// </summary>
     internal sealed class ChestOpeningController : ControllerWithResultBase<int, EmptyControllerResult>
     {
+        private const string LightEffect = "Assets/_Project/Level/Content/Prefabs/Effects/OpeningLight.prefab";
+
         private readonly IConfigService _config;
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
@@ -40,20 +42,20 @@ namespace TreasureHunt.Level
 
             _animating = _screen.View.Chests[Args];
             var animator = _animating.Animator;
-            animator.SetFloat(ChestAnimation.OpeningSpeed, 1f);
-            animator.Play(ChestAnimation.Opening, 0, 0f);
+            animator.SetFloat(ChestView.OpeningSpeed, 1f);
+            animator.Play(ChestView.Opening, 0, 0f);
             animator.Update(0f);
             var clipSeconds = animator.GetCurrentAnimatorStateInfo(0).length;
-            animator.SetFloat(ChestAnimation.OpeningSpeed, clipSeconds / config.OpeningSeconds);
+            animator.SetFloat(ChestView.OpeningSpeed, clipSeconds / config.OpeningSeconds);
 
-            var light = await _resources.InstantiateAsync<EffectView>(LevelAssets.OpeningLightEffect,
+            var light = await _resources.InstantiateAsync<EffectView>(LightEffect,
                 _scene.WorldRoot, ct).AddDisposables(this);
             light.Value.PlaceAt(_animating.transform);
 
             await UniTask.WaitUntil(() =>
             {
                 var state = animator.GetCurrentAnimatorStateInfo(0);
-                return state.IsName(ChestAnimation.Opening) && state.normalizedTime >= 1f;
+                return state.IsName(ChestView.Opening) && state.normalizedTime >= 1f;
             }, cancellationToken: ct);
             _animating = null;
             Complete(default);
@@ -63,7 +65,7 @@ namespace TreasureHunt.Level
         {
             if (_animating != null)
             {
-                _animating.Animator.Play(ChestAnimation.Closing, 0, 0f);
+                _animating.Animator.Play(ChestView.Closing, 0, 0f);
             }
         }
     }

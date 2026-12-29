@@ -156,7 +156,7 @@ namespace TreasureHunt.Level.Tests
         {
             var level = new LevelData(5, 5, new[]
             {
-                new RewardDefinition("coins", 1, 1000), new RewardDefinition("gems", 1, 1000)
+                new RewardDefinition(Currency.Coins, 1, 1000), new RewardDefinition(Currency.Gems, 1, 1000)
             });
 
             var first = PlayEveryChest(level, 123456);
@@ -186,7 +186,7 @@ namespace TreasureHunt.Level.Tests
         {
             var level = new LevelData(3, attempts, new[]
             {
-                new RewardDefinition("coins", 5, 10), new RewardDefinition("gems", 2, 3)
+                new RewardDefinition(Currency.Coins, 5, 10), new RewardDefinition(Currency.Gems, 2, 3)
             });
             var state = new RoundState(new ChestState[3], attempts, Winner, RoundPhase.Playing);
             Launch(new RoundModel(state, random ?? new FixedRandom(0, 0)), level);
@@ -284,7 +284,7 @@ namespace TreasureHunt.Level.Tests
         private void AssertRewards(Played[] played, params (string, long)[] expected)
         {
             var granted = played.Select(applied => applied.Command).OfType<GrantRewardCommand>()
-                .Select(command => (command.Reward.CurrencyId, command.Reward.Amount)).ToArray();
+                .Select(command => (command.Reward.Currency.Id, command.Reward.Amount)).ToArray();
 
             CollectionAssert.AreEqual(expected, granted);
             CollectionAssert.AreEqual(expected, _wallet.Added);
@@ -418,11 +418,11 @@ namespace TreasureHunt.Level.Tests
 
             public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
 
-            public long GetBalance(string currencyId) => 0;
+            public long GetBalance(Currency currency) => 0;
 
-            public void Add(string currencyId, long amount) => Added.Add((currencyId, amount));
+            public void Add(Currency currency, long amount) => Added.Add((currency.Id, amount));
 
-            public bool TrySpend(string currencyId, long amount) => false;
+            public bool TrySpend(Currency currency, long amount) => false;
         }
     }
 }

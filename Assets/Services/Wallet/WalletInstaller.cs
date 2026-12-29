@@ -1,5 +1,10 @@
+using System.Runtime.CompilerServices;
 using VContainer;
 using VContainer.Unity;
+
+[assembly: InternalsVisibleTo("TreasureHunt.Services.Tests")]
+[assembly: InternalsVisibleTo("TreasureHunt.Services.Tests.PlayMode")]
+[assembly: InternalsVisibleTo("TreasureHunt.App.Tests.PlayMode")]
 
 namespace TreasureHunt.Wallet
 {

@@ -51,7 +51,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
         private async UniTask RunAsync(float openingSeconds, int chests, int attempts, int winningChest,
             bool homeAfterWin)
         {
-            var rewards = new[] { new RewardDefinition(CurrencyIds.Coins, 10, 10) };
+            var rewards = new[] { new RewardDefinition(Currency.Coins, 10, 10) };
             var level = new LevelData(chests, attempts, rewards);
             var state = new RoundState(Enumerable.Repeat(ChestState.Closed, chests).ToArray(), attempts, winningChest,
                 RoundPhase.Playing);
@@ -62,7 +62,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             builder.RegisterMessagePipe();
             var root = builder.Build();
             _scene = await root.Resolve<IResourceService>()
-                .LoadSceneAsync<SceneRootView>(LevelAssets.Scene, _cancellation.Token);
+                .LoadSceneAsync<SceneRootView>(LevelSceneController.Scene, _cancellation.Token);
 
             _scope = root.CreateScope(scope =>
             {
@@ -198,15 +198,15 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
             public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
 
-            public long GetBalance(string currencyId) => _balances.GetValueOrDefault(currencyId);
+            public long GetBalance(Currency currency) => _balances.GetValueOrDefault(currency.Id);
 
-            public void Add(string currencyId, long amount)
+            public void Add(Currency currency, long amount)
             {
                 Adds++;
-                _balances[currencyId] = GetBalance(currencyId) + amount;
+                _balances[currency.Id] = GetBalance(currency) + amount;
             }
 
-            public bool TrySpend(string currencyId, long amount) => throw new NotSupportedException();
+            public bool TrySpend(Currency currency, long amount) => throw new NotSupportedException();
         }
 
         private sealed class FakeSettings : ISettings

@@ -4,6 +4,7 @@ using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TreasureHunt.Common;
+using TreasureHunt.Wallet;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
@@ -34,13 +35,13 @@ namespace TreasureHunt.Level.Tests.PlayMode
             await Seconds(Opening / 2);
             _round.Tap(1);
             await UniTask.DelayFrame(2);
-            Assert.IsFalse(_round.IsIn(0, ChestAnimation.Opening));
-            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Opening));
+            Assert.IsFalse(_round.IsIn(0, ChestView.Opening));
+            Assert.IsTrue(_round.IsIn(1, ChestView.Opening));
 
             await Until(() => _round.Model.Current.Chests[1] == ChestState.Opened);
             await Seconds(Opening);
             Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
-            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Closed));
+            Assert.IsTrue(_round.IsIn(0, ChestView.Closed));
             Assert.AreEqual(1, _round.Model.Current.AttemptsLeft);
             Assert.AreEqual(1, _round.Wallet.Adds, "Only the second chest paid");
         });
@@ -54,7 +55,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             _round.Tap(1);
             _round.Tap(0);
             await UniTask.DelayFrame(2);
-            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Opening));
+            Assert.IsTrue(_round.IsIn(0, ChestView.Opening));
             Assert.Less(_round.Progress(0), 0.5f);
 
             await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
@@ -70,7 +71,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var progress = _round.Progress(0);
             _round.Tap(0);
             await UniTask.DelayFrame(2);
-            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Opening));
+            Assert.IsTrue(_round.IsIn(0, ChestView.Opening));
             Assert.GreaterOrEqual(_round.Progress(0), progress, "The opening did not restart");
 
             await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
@@ -87,7 +88,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             await Seconds(Opening / 2);
             _round.Tap(0);
             await UniTask.DelayFrame(2);
-            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Opening));
+            Assert.IsTrue(_round.IsIn(1, ChestView.Opening));
 
             await Until(() => _round.Model.Current.Chests[1] == ChestState.Opened);
             Assert.AreEqual(2, _round.Wallet.Adds);
@@ -101,7 +102,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Assert.AreEqual(RoundPhase.Lost, _round.Model.Current.Phase);
             _round.Tap(1);
             await UniTask.DelayFrame(3);
-            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Closed));
+            Assert.IsTrue(_round.IsIn(1, ChestView.Closed));
             Assert.AreEqual(1, _round.Wallet.Adds);
         });
 
@@ -111,14 +112,14 @@ namespace TreasureHunt.Level.Tests.PlayMode
             _round = await RoundHarness.StartAsync(seconds);
             _round.Tap(0);
             Assert.AreEqual(ChestState.Opened, _round.Model.Current.Chests[0]);
-            await Until(() => _round.IsIn(0, ChestAnimation.Opened));
+            await Until(() => _round.IsIn(0, ChestView.Opened));
         });
 
         [UnityTest]
         public IEnumerator Visuals_ShowTheAttemptsAndTheLandedReward() => Run(async () =>
         {
             _round = await RoundHarness.StartAsync(0f);
-            var coins = _round.View.Hud.Counters.Counters.First(c => c.CurrencyId == CurrencyIds.Coins);
+            var coins = _round.View.Hud.Counters.Counters.First(c => c.Currency.Equals(Currency.Coins));
             Assert.AreEqual("Attempts: 2", _round.View.Hud.AttemptsText.text);
             _round.Tap(0);
             Assert.AreEqual("0", coins.Amount.text, "The counter waits for the reward");
@@ -217,7 +218,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
         {
             new OpenChestCommand(chest),
             new SpendAttemptCommand(),
-            new GrantRewardCommand(new Reward(CurrencyIds.Coins, 10))
+            new GrantRewardCommand(new Reward(Currency.Coins, 10))
         });
 
         private UniTask Picture(string name) => Screenshot.SaveAsync(_round.Scene.Camera, 1080, 1920, name);

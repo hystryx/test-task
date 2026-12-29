@@ -38,23 +38,23 @@ namespace TreasureHunt.Wallet
             }
         }
 
-        public long GetBalance(string currencyId) => _balances.TryGetValue(currencyId, out var value) ? value : 0;
+        public long GetBalance(Currency currency) => _balances.TryGetValue(currency.Id, out var value) ? value : 0;
 
-        public void Add(string currencyId, long amount)
+        public void Add(Currency currency, long amount)
         {
             ThrowIfNotPositive(amount);
-            Set(currencyId, checked(GetBalance(currencyId) + amount));
+            Set(currency, checked(GetBalance(currency) + amount));
         }
 
-        public bool TrySpend(string currencyId, long amount)
+        public bool TrySpend(Currency currency, long amount)
         {
             ThrowIfNotPositive(amount);
-            var balance = GetBalance(currencyId);
+            var balance = GetBalance(currency);
             if (balance < amount)
             {
                 return false;
             }
-            Set(currencyId, balance - amount);
+            Set(currency, balance - amount);
             return true;
         }
 
@@ -66,15 +66,15 @@ namespace TreasureHunt.Wallet
             }
         }
 
-        private void Set(string currencyId, long balance)
+        private void Set(Currency currency, long balance)
         {
-            _balances[currencyId] = balance;
+            _balances[currency.Id] = balance;
             _unsaved = true;
             if (!_saving)
             {
                 SaveAsync().Forget();
             }
-            _changed.Publish(new BalanceChangedMessage { CurrencyId = currencyId, Balance = balance });
+            _changed.Publish(new BalanceChangedMessage { Currency = currency, Balance = balance });
         }
 
         /// <summary>One write at a time. Changes made during a write go into the next one.</summary>

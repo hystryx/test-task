@@ -1,7 +1,11 @@
+using System.Runtime.CompilerServices;
 using TreasureHunt.Config;
 using TreasureHunt.Wallet;
 using VContainer;
 using VContainer.Unity;
+
+[assembly: InternalsVisibleTo("TreasureHunt.Common.Tests")]
+[assembly: InternalsVisibleTo("TreasureHunt.Common.Tests.PlayMode")]
 
 namespace TreasureHunt.Common
 {

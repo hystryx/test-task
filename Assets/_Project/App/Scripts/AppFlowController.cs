@@ -11,9 +11,17 @@ using VContainer;
 
 namespace TreasureHunt.App
 {
+    internal enum AppState
+    {
+        Meta,
+        Level
+    }
+
     /// <summary>Takes a module result and picks the next module. Modules know nothing about each other.</summary>
     internal sealed class AppFlowController : ControllerWithResultBase
     {
+        private const AppState Start = AppState.Meta;
+
         private readonly LevelDatabase _levels;
         private readonly LevelOrderConfig _order;
         private readonly LevelProgress _progress;
@@ -35,7 +43,7 @@ namespace TreasureHunt.App
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var state = AppConnector.Start;
+            var state = Start;
             while (!ct.IsCancellationRequested)
             {
                 _loadingScreen.Root.SetActive(true);
@@ -49,7 +57,7 @@ namespace TreasureHunt.App
         {
             var args = new MetaSceneArgs(_progress.Index + 1, _progress.Index < _levels.Count);
             // Leaving the method releases the scope and the scene, also on failure and cancellation.
-            using var module = await ModuleScope.LoadAsync(_resources, _resolver, MetaAssets.Scene, InstallerSets.Meta,
+            using var module = await ModuleScope.LoadAsync(_resources, _resolver, MetaSceneController.Scene, InstallerSets.Meta,
                 null, ct);
             _loadingScreen.Root.SetActive(false);
             await ExecuteAndWaitResultAsync<MetaSceneController, MetaSceneArgs, MetaResult>(args,
@@ -65,7 +73,7 @@ namespace TreasureHunt.App
             var seed = Guid.NewGuid().GetHashCode();
             Debug.Log($"Round started: level {number}, seed {seed}");
             var args = new LevelSceneArgs(_levels.Get(_progress.Index), number, homeAfterWin, seed);
-            using var module = await ModuleScope.LoadAsync(_resources, _resolver, LevelAssets.Scene, InstallerSets.Level,
+            using var module = await ModuleScope.LoadAsync(_resources, _resolver, LevelSceneController.Scene, InstallerSets.Level,
                 builder =>
                 {
                     builder.RegisterInstance(args);

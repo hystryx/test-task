@@ -28,6 +28,8 @@ namespace TreasureHunt.Common
     /// </summary>
     public sealed class SettingsPopupController : ControllerWithResultBase<SettingsPopupArgs, SettingsPopupResult>
     {
+        private const string Popup = "Assets/_Project/Common/Content/Prefabs/SettingsPopup.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly ISettings _settings;
@@ -45,7 +47,7 @@ namespace TreasureHunt.Common
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var popup = await _resources.InstantiateAsync<SettingsPopupView>(CommonAssets.SettingsPopup,
+            var popup = await _resources.InstantiateAsync<SettingsPopupView>(Popup,
                 _scene.PopupRoot, ct).AddDisposables(this);
             var view = popup.Value;
 

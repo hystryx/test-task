@@ -9,6 +9,8 @@ namespace TreasureHunt.Level
 {
     internal sealed class RevealChestController : VisualCommandController<OpenChestCommand>
     {
+        private const string WinEffect = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -32,10 +34,10 @@ namespace TreasureHunt.Level
             _screen.LastRewards.Clear();
             var chest = _screen.View.Chests[Command.ChestIndex];
             var winning = States.After.Chests[Command.ChestIndex] == ChestState.Winning;
-            chest.Animator.Play(winning ? ChestAnimation.Winning : ChestAnimation.Opened);
+            chest.Animator.Play(winning ? ChestView.Winning : ChestView.Opened);
             if (winning)
             {
-                var effect = await _resources.InstantiateAsync<EffectView>(LevelAssets.WinEffect, _scene.WorldRoot,
+                var effect = await _resources.InstantiateAsync<EffectView>(WinEffect, _scene.WorldRoot,
                     ct);
                 _screen.Keep(effect);
                 effect.Value.PlaceAt(chest.transform);

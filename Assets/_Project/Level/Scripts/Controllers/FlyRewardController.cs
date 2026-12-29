@@ -11,6 +11,9 @@ namespace TreasureHunt.Level
     /// <summary>Flies a currency icon from the opened chest to its counter, which changes on arrival.</summary>
     internal sealed class FlyRewardController : VisualCommandController<GrantRewardCommand>
     {
+        private const string TrailEffect = "Assets/_Project/Level/Content/Prefabs/Effects/FlyingReward.prefab";
+        private const string Icon = "Assets/_Project/Level/Content/Prefabs/FlyingRewardIcon.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -31,14 +34,14 @@ namespace TreasureHunt.Level
             var reward = Command.Reward;
             _screen.LastRewards.Add(reward);
             var counter = _screen.View.Hud.Counters.Counters.AsValueEnumerable()
-                .FirstOrDefault(view => view.CurrencyId == reward.CurrencyId);
+                .FirstOrDefault(view => view.Currency.Equals(reward.Currency));
             // A currency without a counter has nowhere to fly.
             if (counter == null)
             {
                 return;
             }
 
-            var trail = await _resources.InstantiateAsync<EffectView>(LevelAssets.FlyingRewardEffect,
+            var trail = await _resources.InstantiateAsync<EffectView>(TrailEffect,
                 _scene.WorldRoot, ct);
             _screen.Keep(trail);
 
@@ -49,7 +52,7 @@ namespace TreasureHunt.Level
             trail.Value.PlaceAt(chest.transform);
 
             // Released on arrival, and on cancel too.
-            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(LevelAssets.FlyingRewardIcon,
+            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(Icon,
                        _scene.RewardRoot, ct))
             {
                 var rect = icon.Value.Root;
@@ -71,8 +74,8 @@ namespace TreasureHunt.Level
             }
 
             trail.Value.Particles.Stop();
-            _screen.ShownBalances[reward.CurrencyId] += reward.Amount;
-            counter.Amount.text = _screen.ShownBalances[reward.CurrencyId].ToString();
+            _screen.ShownBalances[reward.Currency] += reward.Amount;
+            counter.Amount.text = _screen.ShownBalances[reward.Currency].ToString();
         }
     }
 }

@@ -1,14 +1,16 @@
+using TreasureHunt.Wallet;
+
 namespace TreasureHunt.Level
 {
     public readonly struct Reward
     {
-        public Reward(string currencyId, long amount)
+        public Reward(Currency currency, long amount)
         {
-            CurrencyId = currencyId;
+            Currency = currency;
             Amount = amount;
         }
 
-        public string CurrencyId { get; }
+        public Currency Currency { get; }
         public long Amount { get; }
     }
 }

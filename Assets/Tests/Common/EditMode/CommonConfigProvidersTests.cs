@@ -54,7 +54,7 @@ namespace TreasureHunt.Common.Tests
         {
             var config = Load<DefaultBalancesConfig>();
 
-            CollectionAssert.AreEquivalent(CurrencyIds.All, config.Balances.Select(entry => entry.CurrencyId));
+            CollectionAssert.AreEquivalent(Currency.All.Select(currency => currency.Id), config.Balances.Select(entry => entry.CurrencyId));
         }
 
 

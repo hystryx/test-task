@@ -1,8 +1,12 @@
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
+
+[assembly: InternalsVisibleTo("TreasureHunt.Meta.Tests")]
+[assembly: InternalsVisibleTo("TreasureHunt.Meta.Tests.PlayMode")]
 
 namespace TreasureHunt.Meta
 {
@@ -27,6 +31,9 @@ namespace TreasureHunt.Meta
     /// <summary>Home: counters, settings, the current level and the start button. Completes once.</summary>
     public sealed class MetaSceneController : ControllerWithResultBase<MetaSceneArgs, MetaResult>
     {
+        public const string Scene = "Assets/_Project/Meta/Content/Scenes/Meta.unity";
+        private const string Home = "Assets/_Project/Meta/Content/Prefabs/HomeScreen.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private bool _settingsOpen;
@@ -41,7 +48,7 @@ namespace TreasureHunt.Meta
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var screen = await _resources.InstantiateAsync<HomeView>(MetaAssets.Home, _scene.ScreenRoot,
+            var screen = await _resources.InstantiateAsync<HomeView>(Home, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
 

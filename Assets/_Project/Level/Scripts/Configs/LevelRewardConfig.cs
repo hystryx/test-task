@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TreasureHunt.Wallet;
 using UnityEngine;
 using ZLinq;
 
@@ -15,7 +16,7 @@ namespace TreasureHunt.Level
 
         public IReadOnlyList<RewardDefinition> Rewards => _definitions ??= _rewards
             .AsValueEnumerable()
-            .Select(entry => new RewardDefinition(entry.CurrencyId, entry.MinAmount, entry.MaxAmount))
+            .Select(entry => new RewardDefinition(Currency.Find(entry.CurrencyId), entry.MinAmount, entry.MaxAmount))
             .ToArray();
 
         [Serializable]

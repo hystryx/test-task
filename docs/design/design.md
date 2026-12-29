@@ -138,7 +138,13 @@ classDiagram
   }
   class IWallet {
     <<interface>>
-    +Add(string currencyId, long amount)
+    +Add(Currency, long amount)
+  }
+  class Currency {
+    <<struct>>
+    +string Id
+    +string NameKey
+    +string Name
   }
   class RoundModel {
     +RoundState Current
@@ -183,6 +189,7 @@ classDiagram
   LevelInputController --> ChestOpeningController : 1 awaits
   LevelInputController --> RoundModel : 2 applies the commands
   LevelInputController --> IWallet : adds the rewards
+  IWallet ..> Currency
   LevelInputController --> LevelRewardConfig
   LevelInputController --> VisualCommandRunner : 3 plays the chain
   ChestOpeningController --> ChestOpeningConfig

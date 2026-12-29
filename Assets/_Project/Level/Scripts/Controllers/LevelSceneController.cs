@@ -39,6 +39,10 @@ namespace TreasureHunt.Level
     /// </summary>
     public sealed class LevelSceneController : ControllerWithResultBase<LevelSceneArgs, LevelResult>
     {
+        public const string Scene = "Assets/_Project/Level/Content/Scenes/Level.unity";
+        public const string Chest = "Assets/_Project/Level/Content/Prefabs/Chest.prefab";
+        private const string Screen = "Assets/_Project/Level/Content/Prefabs/LevelScreen.prefab";
+
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundModel _model;
@@ -59,14 +63,14 @@ namespace TreasureHunt.Level
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var screen = await _resources.InstantiateAsync<LevelView>(LevelAssets.Screen, _scene.ScreenRoot,
+            var screen = await _resources.InstantiateAsync<LevelView>(Screen, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
 
             var chests = new ChestView[Args.Level.Chests];
             for (var i = 0; i < chests.Length; i++)
             {
-                var chest = await _resources.InstantiateAsync<ChestView>(LevelAssets.Chest, _scene.WorldRoot,
+                var chest = await _resources.InstantiateAsync<ChestView>(Chest, _scene.WorldRoot,
                     ct).AddDisposables(this);
                 chests[i] = chest.Value;
             }
@@ -83,7 +87,7 @@ namespace TreasureHunt.Level
             _screen.FitSafeArea = Execute<SafeAreaController, SafeAreaView>;
             foreach (var counter in view.Hud.Counters.Counters)
             {
-                _screen.ShownBalances[counter.CurrencyId] = _wallet.GetBalance(counter.CurrencyId);
+                _screen.ShownBalances[counter.Currency] = _wallet.GetBalance(counter.Currency);
             }
 
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);

@@ -127,7 +127,8 @@ namespace TreasureHunt.App.Tests
             var balances = Balances();
             var expected = Find<HomeView>().Counters.Counters.Select((counter, i) =>
                 (initial[i] + _shown.GetValueOrDefault(counter.Currency.Name)).ToString()).ToArray();
-            CollectionAssert.AreEqual(expected, balances, "The wallet holds what the popups have shown");
+            CollectionAssert.AreEqual(expected, balances, $"The wallet holds what the popups have shown: start {string.Join('/', initial)}, "
+                + $"shown {string.Join('/', _shown)}");
 
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
             yield return AssertComingSoon();
@@ -173,6 +174,69 @@ namespace TreasureHunt.App.Tests
                 }
                 Assert.AreEqual(first, now, $"Loaded assets, subscriptions or views grow, pass {i + 1}");
             }
+        }
+
+        /// <summary>The real toggles, with sound, music and haptics listening to them.</summary>
+        [UnityTest]
+        public IEnumerator LiveToggles_DuringAnOpening_AFlightAndOverAResult()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            yield return WaitFor<HomeView>();
+            Find<HomeView>().StartButton.onClick.Invoke();
+            yield return WaitForChests();
+            var round = Round();
+            var winning = round.Current.WinningChest;
+
+            yield return Open(winning);
+            yield return ToggleAll(true, "settings-opening");
+            Assert.AreEqual(RoundPhase.Playing, round.Current.Phase, "The opening waits for the popup");
+
+            yield return WaitFor<FlyingRewardView>();
+            yield return ToggleAll(false, "settings-flight");
+
+            yield return WaitFor<WinPopupView>();
+            // A tap cannot reach the gear under the result popup: the button is pressed in code.
+            yield return ToggleAll(false, "settings-result");
+            Assert.IsNotNull(Find<WinPopupView>());
+            Find<WinPopupView>().Button.onClick.Invoke();
+            yield return WaitForNone<WinPopupView>();
+            // Stopping the game while the next level loads would leave its objects outside of the scene.
+            yield return WaitForChests();
+        }
+
+        /// <summary>Opens the settings of the round, turns everything off and on again and closes them.</summary>
+        private static IEnumerator ToggleAll(bool canLeave, string picture)
+        {
+            Find<LevelView>().Hud.SettingsButton.onClick.Invoke();
+            yield return WaitFor<SettingsPopupView>();
+            var popup = Find<SettingsPopupView>();
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual(canLeave, popup.HomeButton.gameObject.activeSelf);
+            yield return new WaitForSecondsRealtime(0.5f);
+            var camera = popup.GetComponentInParent<Canvas>().rootCanvas.worldCamera;
+            var target = new RenderTexture(1080, 1920, 24);
+            camera.targetTexture = target;
+            yield return new WaitForSecondsRealtime(0.2f);
+            Picture(camera, target, picture);
+            camera.targetTexture = null;
+            target.Release();
+
+            var sources = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None);
+            Assert.IsNotEmpty(sources);
+            foreach (var enabled in new[] { false, true })
+            {
+                foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
+                {
+                    popup.ToggleOf(id).isOn = enabled;
+                    Assert.AreEqual(enabled, popup.ToggleOf(id).isOn);
+                }
+
+                Assert.IsTrue(sources.All(source => source.mute != enabled), "The sources follow the toggles");
+            }
+
+            popup.CloseButton.onClick.Invoke();
+            yield return WaitForNone<SettingsPopupView>();
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         private static int Operations()

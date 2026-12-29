@@ -13,6 +13,7 @@ namespace TreasureHunt.Level
         public void Install(IContainerBuilder builder)
         {
             builder.Register<RoundScreen>(Lifetime.Scoped);
+            builder.Register<EffectService>(Lifetime.Scoped);
             builder.Register<VisualCommandRunner>(Lifetime.Scoped);
             builder.RegisterInstance(CreateVisualCommandMap());
         }

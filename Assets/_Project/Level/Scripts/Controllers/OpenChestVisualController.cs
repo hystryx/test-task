@@ -3,7 +3,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
-using TreasureHunt.ResourceLoading;
 
 namespace TreasureHunt.Level
 {
@@ -11,16 +10,16 @@ namespace TreasureHunt.Level
     {
         private const string WinEffect = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
 
-        private readonly IResourceService _resources;
+        private readonly EffectService _effects;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
         private readonly ChestRevealConfig _config;
 
-        public OpenChestVisualController(IControllerFactory controllerFactory, IResourceService resources,
+        public OpenChestVisualController(IControllerFactory controllerFactory, EffectService effects,
             SceneRootView scene, RoundScreen screen,
             ChestRevealConfig config) : base(controllerFactory)
         {
-            _resources = resources;
+            _effects = effects;
             _scene = scene;
             _screen = screen;
             _config = config;
@@ -37,9 +36,7 @@ namespace TreasureHunt.Level
             chest.Animator.Play(winning ? ChestView.Winning : ChestView.Opened);
             if (winning)
             {
-                var effect = await _resources.InstantiateAsync<EffectView>(WinEffect, _scene.WorldRoot,
-                    ct).AddDisposables(_screen.Owner);
-                effect.Value.PlaceAt(chest.transform);
+                await _effects.PlayAsync(WinEffect, _scene.WorldRoot, chest.transform, ct).AddDisposables(this);
             }
 
             await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), cancellationToken: ct);

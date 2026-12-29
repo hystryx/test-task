@@ -38,9 +38,7 @@ namespace TreasureHunt.Level
             {
                 var index = i;
                 var chest = Args.Chests[i];
-                Action clicked = () => OpenChestAsync(index).Forget();
-                chest.Clicked += clicked;
-                new Subscription(() => chest.Clicked -= clicked).AddDisposables(this);
+                chest.Button.Subscribe(() => OpenChestAsync(index).Forget()).AddDisposables(this);
             }
         }
 

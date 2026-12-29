@@ -57,12 +57,12 @@ namespace TreasureHunt.Common
             {
                 var toggle = view.ToggleOf(id);
                 toggle.SetIsOnWithoutNotify(_settings.IsEnabled(id));
-                toggle.Listen(enabled => _settings.SetEnabled(id, enabled)).AddDisposables(this);
+                toggle.Subscribe(enabled => _settings.SetEnabled(id, enabled)).AddDisposables(this);
             }
 
             var closing = new UniTaskCompletionSource<SettingsPopupResult>();
-            view.CloseButton.Listen(() => closing.TrySetResult(SettingsPopupResult.Closed)).AddDisposables(this);
-            view.HomeButton.Listen(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)).AddDisposables(this);
+            view.CloseButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.Closed)).AddDisposables(this);
+            view.HomeButton.Subscribe(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)).AddDisposables(this);
 
             var opening = AnimateAsync(view, 0f, 1f, ct).Preserve();
             var result = await closing.Task.AttachExternalCancellation(ct);

@@ -320,6 +320,8 @@ A visual command calls `IsActual()` when it starts, not when it is queued:
 | `GrantRewardVisualController` | `GrantReward` | always, the reward is already in the wallet |
 | `FinishRoundVisualController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
 
+Each controller has the name of its command. When the end of the round has been shown, `LevelSceneController` runs `RoundResultPopupController` and completes with its result.
+
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
 - The runner holds the queue but is not a controller, so `VisualPlaybackController` runs the visual controllers for it.
 - The runner wraps every launch and publishes the messages. The commands know nothing about MessagePipe.
@@ -338,7 +340,7 @@ classDiagram
     +RectTransform ChestArea
   }
   class ChestView {
-    +event Clicked
+    +Button Button
     +Animator Animator
     +Transform RewardOrigin
   }
@@ -363,10 +365,19 @@ classDiagram
   ChestLayoutController --> LevelView
   SafeAreaController --> SafeAreaView
   LevelView --> ChestView
+  LevelSceneController --> RoundResultPopupController : when the round is over
+  class EffectService {
+    +PlayAsync(key, parent, target) Effect
+  }
+  ChestOpeningController --> EffectService
+  OpenChestVisualController --> EffectService
+  GrantRewardVisualController --> EffectService
   GrantRewardVisualController --> FlyingRewardView : one per flight
 ```
 
-Views hold serialized references, no logic. They expose `Button` and `Toggle`; a controller subscribes with `Listen` and hands the subscription to `AddDisposable`. `ChestView` has no button and raises `Clicked`.
+Views hold serialized references and nothing else: no logic, no events, no delegates. They expose `Button` and `Toggle`; a controller calls `Subscribe` and hands the subscription to `AddDisposables`. A chest is a world object with a `Button` too.
+
+A particle effect is played by `EffectService`. Its handle goes to the controller disposables; disposing does not cut the effect and does not wait: a looping one stops emitting, and the object is released when its last particle dies.
 
 **Technology**
 - UI is uGUI with TextMeshPro. Chests are `SpriteRenderer` objects in the world.

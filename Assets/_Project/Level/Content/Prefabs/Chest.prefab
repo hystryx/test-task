@@ -626,6 +626,7 @@ GameObject:
   - component: {fileID: 809156031891997524}
   - component: {fileID: 7530173478269948648}
   - component: {fileID: 1992248099975856148}
+  - component: {fileID: 5300000000000000001}
   m_Layer: 0
   m_Name: Chest
   m_TagString: Untagged
@@ -665,6 +666,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.ChestView
   _animator: {fileID: 7530173478269948648}
   _rewardOrigin: {fileID: 2919726238699375395}
+  _button: {fileID: 5300000000000000001}
+--- !u!114 &5300000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6657548873093777869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Navigation:
+    m_Mode: 0
+  m_Transition: 0
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 0}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!95 &7530173478269948648
 Animator:
   serializedVersion: 7

@@ -78,13 +78,10 @@ namespace TreasureHunt.Level
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
             view.Hud.AttemptsText.text = SpendAttemptVisualController.Format(_model.Current.AttemptsLeft);
-            view.Hud.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
+            view.Hud.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;
-            _screen.Owner = this;
-            _screen.Finish = Complete;
-            _screen.FitSafeArea = Execute<SafeAreaController, SafeAreaView>;
             foreach (var counter in view.Hud.Counters.Counters)
             {
                 _screen.ShownBalances[counter.Currency] = _wallet.GetBalance(counter.Currency);
@@ -96,6 +93,9 @@ namespace TreasureHunt.Level
             Execute<ChestLayoutController, LevelView>(view);
             Execute<VisualPlaybackController>();
             Execute<LevelInputController, LevelView>(view);
+
+            var phase = await _screen.Finished.Task.AttachExternalCancellation(ct);
+            Complete(await ExecuteAndWaitResultAsync<RoundResultPopupController, RoundPhase, LevelResult>(phase, ct));
         }
 
         protected override void OnStop() => Time.timeScale = 1f;

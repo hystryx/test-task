@@ -1,11 +1,10 @@
-using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace TreasureHunt.Level
 {
     /// <summary>World object: needs a Collider2D and a Physics2DRaycaster on the camera to be tapped.</summary>
-    public sealed class ChestView : MonoBehaviour, IPointerClickHandler
+    public sealed class ChestView : MonoBehaviour
     {
         /// <summary>The states and the parameter of the chest animator.</summary>
         public const string Closed = "Closed";
@@ -17,12 +16,10 @@ namespace TreasureHunt.Level
 
         [SerializeField] private Animator _animator;
         [SerializeField] private Transform _rewardOrigin;
-
-        public event Action Clicked;
+        [SerializeField] private Button _button;
 
         public Animator Animator => _animator;
         public Transform RewardOrigin => _rewardOrigin;
-
-        void IPointerClickHandler.OnPointerClick(PointerEventData eventData) => Clicked?.Invoke();
+        public Button Button => _button;
     }
 }

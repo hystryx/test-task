@@ -11,7 +11,8 @@ using TreasureHunt.Config;
 using TreasureHunt.ResourceLoading;
 using TreasureHunt.Wallet;
 using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEditor;
+using UnityEngine.UI;
 using VContainer;
 using VContainer.Internal;
 using Object = UnityEngine.Object;
@@ -197,7 +198,7 @@ namespace TreasureHunt.Level.Tests
             _model = model;
             _wallet = new RecordingWallet();
             _view = Create<LevelView>();
-            _view.Chests = Enumerable.Range(0, level.Chests).Select(_ => Create<ChestView>()).ToArray();
+            _view.Chests = Enumerable.Range(0, level.Chests).Select(_ => CreateChest()).ToArray();
 
             var map = new VisualCommandMap();
             map.Bind<OpenChestCommand, Record<OpenChestCommand>>();
@@ -219,6 +220,7 @@ namespace TreasureHunt.Level.Tests
             builder.RegisterInstance<IResourceService>(new NoResources());
             builder.RegisterInstance(Create<SceneRootView>());
             builder.RegisterInstance(new RoundScreen());
+            builder.Register<EffectService>(Lifetime.Singleton);
             builder.Register<VisualCommandRunner>(Lifetime.Singleton);
             _resolver = builder.Build();
 
@@ -248,8 +250,16 @@ namespace TreasureHunt.Level.Tests
             return created.AddComponent<T>();
         }
 
-        private void Tap(int chest) =>
-            ((IPointerClickHandler)_view.Chests[chest]).OnPointerClick(null);
+        private ChestView CreateChest()
+        {
+            var chest = Create<ChestView>();
+            var fields = new SerializedObject(chest);
+            fields.FindProperty("_button").objectReferenceValue = chest.gameObject.AddComponent<Button>();
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            return chest;
+        }
+
+        private void Tap(int chest) => _view.Chests[chest].Button.onClick.Invoke();
 
         /// <summary>The commands of this opening, as the visuals got them.</summary>
         private Played[] Open(int chest)

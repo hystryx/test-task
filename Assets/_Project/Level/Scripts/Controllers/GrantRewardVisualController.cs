@@ -18,15 +18,17 @@ namespace TreasureHunt.Level
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
         private readonly RewardFlightConfig _config;
+        private readonly EffectService _effects;
 
         public GrantRewardVisualController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene, RoundScreen screen,
-            RewardFlightConfig config) : base(controllerFactory)
+            RewardFlightConfig config, EffectService effects) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _screen = screen;
             _config = config;
+            _effects = effects;
         }
 
         protected override async UniTask PlayAsync(CancellationToken ct)
@@ -41,14 +43,13 @@ namespace TreasureHunt.Level
                 return;
             }
 
-            var trail = await _resources.InstantiateAsync<EffectView>(TrailEffect,
-                _scene.WorldRoot, ct).AddDisposables(_screen.Owner);
-
             // The chain opened one chest: the one that differs from the state before the chain.
             var index = ValueEnumerable.Range(0, States.After.Chests.Count)
                 .First(i => States.Initial.Chests[i] != States.After.Chests[i]);
             var chest = _screen.View.Chests[index];
-            trail.Value.PlaceAt(chest.transform);
+            // Disposed with this controller: the trail stops emitting and fades on its own.
+            var trail = await _effects.PlayAsync(TrailEffect, _scene.WorldRoot, chest.transform, ct)
+                .AddDisposables(this);
 
             // Released on arrival, and on cancel too.
             using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(Icon,
@@ -67,12 +68,11 @@ namespace TreasureHunt.Level
                     var point = Vector3.Lerp(from, to.position, progress * progress);
                     point.y += _config.Arc * 4f * progress * (1f - progress);
                     rect.position = new Vector3(point.x, point.y, depth);
-                    trail.Value.transform.position = new Vector3(point.x, point.y, from.z);
+                    trail.Transform.position = new Vector3(point.x, point.y, from.z);
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
                 }
             }
 
-            trail.Value.Particles.Stop();
             _screen.ShownBalances[reward.Currency] += reward.Amount;
             counter.Amount.text = _screen.ShownBalances[reward.Currency].ToString();
         }

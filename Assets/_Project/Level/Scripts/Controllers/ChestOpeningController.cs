@@ -3,7 +3,6 @@ using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
-using TreasureHunt.ResourceLoading;
 using UnityEngine;
 
 namespace TreasureHunt.Level
@@ -17,16 +16,16 @@ namespace TreasureHunt.Level
         private const string LightEffect = "Assets/_Project/Level/Content/Prefabs/Effects/OpeningLight.prefab";
 
         private readonly IConfigService _config;
-        private readonly IResourceService _resources;
+        private readonly EffectService _effects;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
         private ChestView _animating;
 
         public ChestOpeningController(IControllerFactory controllerFactory, IConfigService config,
-            IResourceService resources, SceneRootView scene, RoundScreen screen) : base(controllerFactory)
+            EffectService effects, SceneRootView scene, RoundScreen screen) : base(controllerFactory)
         {
             _config = config;
-            _resources = resources;
+            _effects = effects;
             _scene = scene;
             _screen = screen;
         }
@@ -48,9 +47,7 @@ namespace TreasureHunt.Level
             var clipSeconds = animator.GetCurrentAnimatorStateInfo(0).length;
             animator.SetFloat(ChestView.OpeningSpeed, clipSeconds / config.OpeningSeconds);
 
-            var light = await _resources.InstantiateAsync<EffectView>(LightEffect,
-                _scene.WorldRoot, ct).AddDisposables(this);
-            light.Value.PlaceAt(_animating.transform);
+            await _effects.PlayAsync(LightEffect, _scene.WorldRoot, _animating.transform, ct).AddDisposables(this);
 
             await UniTask.WaitUntil(() =>
             {

@@ -10,6 +10,8 @@ namespace TreasureHunt.Common
         public void Install(IContainerBuilder builder)
         {
             builder.Register<IConfigProvider<DefaultBalances>, DefaultBalancesProvider>(Lifetime.Singleton);
+            builder.Register<IConfigProvider<DefaultSettingsConfig>, DefaultSettingsConfigProvider>(Lifetime.Singleton);
+            builder.Register<IConfigProvider<SettingsPopupConfig>, SettingsPopupConfigProvider>(Lifetime.Singleton);
         }
     }
 }

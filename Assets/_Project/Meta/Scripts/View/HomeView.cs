@@ -1,4 +1,3 @@
-using System;
 using TMPro;
 using TreasureHunt.Common;
 using UnityEngine;
@@ -15,9 +14,6 @@ namespace TreasureHunt.Meta
         [SerializeField] private Button _startButton;
         [SerializeField] private GameObject _comingSoon;
 
-        public event Action StartClicked;
-        public event Action SettingsClicked;
-
         public SafeAreaView SafeArea => _safeArea;
         public CurrencyCountersView Counters => _counters;
         public Button SettingsButton => _settingsButton;
@@ -25,11 +21,5 @@ namespace TreasureHunt.Meta
         public Button StartButton => _startButton;
         /// <summary>Non-clickable, shown instead of the start button after the last level.</summary>
         public GameObject ComingSoon => _comingSoon;
-
-        private void Awake()
-        {
-            _startButton.onClick.AddListener(() => StartClicked?.Invoke());
-            _settingsButton.onClick.AddListener(() => SettingsClicked?.Invoke());
-        }
     }
 }

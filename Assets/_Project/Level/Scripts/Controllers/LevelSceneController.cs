@@ -73,7 +73,7 @@ namespace TreasureHunt.Level
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
             view.Hud.AttemptsText.text = UpdateAttemptsController.Format(_model.Current.AttemptsLeft);
-            view.Hud.SettingsClicked += () => OpenSettingsAsync(ct).Forget();
+            AddDisposable(view.Hud.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()));
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;
@@ -87,7 +87,7 @@ namespace TreasureHunt.Level
 
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(
-                new CurrencyCountersArgs(view.Hud.Counters, _screen.CounterUpdates));
+                new CurrencyCountersArgs(view.Hud.Counters, false));
             Execute<ChestLayoutController, LevelView>(view);
             Execute<VisualPlaybackController>();
             Execute<LevelInputController, LevelView>(view);

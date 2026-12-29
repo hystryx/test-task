@@ -28,19 +28,19 @@ namespace TreasureHunt.Common
     /// </summary>
     public sealed class SettingsPopupController : ControllerWithResultBase<SettingsPopupArgs, SettingsPopupResult>
     {
-        private const float AnimationSeconds = 0.15f;
-        private const float HiddenScale = 0.85f;
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly ISettings _settings;
+        private readonly SettingsPopupConfig _config;
 
         public SettingsPopupController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene, ISettings settings) : base(controllerFactory)
+            SceneRootView scene, ISettings settings,
+            SettingsPopupConfig config) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _settings = settings;
+            _config = config;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -54,13 +54,14 @@ namespace TreasureHunt.Common
             view.HomeButton.gameObject.SetActive(Args.CanLeave);
             foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
             {
-                view.ToggleOf(id).SetIsOnWithoutNotify(_settings.IsEnabled(id));
+                var toggle = view.ToggleOf(id);
+                toggle.SetIsOnWithoutNotify(_settings.IsEnabled(id));
+                AddDisposable(toggle.Listen(enabled => _settings.SetEnabled(id, enabled)));
             }
 
-            view.Toggled += _settings.SetEnabled;
             var closing = new UniTaskCompletionSource<SettingsPopupResult>();
-            view.CloseClicked += () => closing.TrySetResult(SettingsPopupResult.Closed);
-            view.HomeClicked += () => closing.TrySetResult(SettingsPopupResult.LeaveToHome);
+            AddDisposable(view.CloseButton.Listen(() => closing.TrySetResult(SettingsPopupResult.Closed)));
+            AddDisposable(view.HomeButton.Listen(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)));
 
             var opening = AnimateAsync(view, 0f, 1f, ct).Preserve();
             var result = await closing.Task.AttachExternalCancellation(ct);
@@ -70,22 +71,22 @@ namespace TreasureHunt.Common
             Complete(result);
         }
 
-        private static async UniTask AnimateAsync(SettingsPopupView view, float from, float to,
+        private async UniTask AnimateAsync(SettingsPopupView view, float from, float to,
             CancellationToken ct)
         {
-            for (var time = 0f; time < AnimationSeconds; time += Time.unscaledDeltaTime)
+            for (var time = 0f; time < _config.AnimationSeconds; time += Time.unscaledDeltaTime)
             {
-                Apply(view, Mathf.Lerp(from, to, time / AnimationSeconds));
+                Apply(view, Mathf.Lerp(from, to, time / _config.AnimationSeconds));
                 await UniTask.Yield(PlayerLoopTiming.Update, ct);
             }
 
             Apply(view, to);
         }
 
-        private static void Apply(SettingsPopupView view, float shown)
+        private void Apply(SettingsPopupView view, float shown)
         {
             view.Group.alpha = shown;
-            view.Panel.localScale = Vector3.one * Mathf.Lerp(HiddenScale, 1f, shown);
+            view.Panel.localScale = Vector3.one * Mathf.Lerp(_config.HiddenScale, 1f, shown);
         }
     }
 }

@@ -1,17 +1,11 @@
+using System.Collections.Generic;
+
 namespace TreasureHunt.Common
 {
+    /// <summary>Keeps only what the player has saved. The rest comes from DefaultSettingsConfig.</summary>
     public interface ISettingsStorage
     {
-        SettingsData Load();
-        void Save(SettingsData data);
-    }
-
-    /// <summary>All toggles are on by default.</summary>
-    [System.Serializable]
-    public sealed class SettingsData
-    {
-        public bool Sound = true;
-        public bool Music = true;
-        public bool Haptics = true;
+        IReadOnlyDictionary<SettingId, bool> Load();
+        void Save(IReadOnlyDictionary<SettingId, bool> saved);
     }
 }

@@ -1,9 +1,10 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TreasureHunt.Common
 {
-    /// <summary>All toggles are one JSON string under one key.</summary>
+    /// <summary>All saved toggles are one JSON string under one key.</summary>
     internal sealed class PlayerPrefsSettingsStorage : ISettingsStorage
     {
         public const string DefaultKey = "TreasureHunt.Settings";
@@ -15,33 +16,58 @@ namespace TreasureHunt.Common
             _key = key;
         }
 
-        public SettingsData Load()
+        public IReadOnlyDictionary<SettingId, bool> Load()
         {
-            var data = new SettingsData();
+            var saved = new Dictionary<SettingId, bool>();
             var json = PlayerPrefs.GetString(_key, string.Empty);
             if (json.Length == 0)
             {
-                return data;
+                return saved;
             }
 
             try
             {
-                JsonUtility.FromJsonOverwrite(json, data);
+                foreach (var entry in JsonUtility.FromJson<Save>(json).Entries)
+                {
+                    if (Enum.TryParse(entry.Id, out SettingId id))
+                    {
+                        saved[id] = entry.Enabled;
+                    }
+                }
             }
             catch (ArgumentException exception)
             {
                 // A broken save must not stop the game from starting.
                 Debug.LogError($"The settings save is broken and is ignored: {exception.Message}");
-                return new SettingsData();
+                saved.Clear();
             }
 
-            return data;
+            return saved;
         }
 
-        public void Save(SettingsData data)
+        public void Save(IReadOnlyDictionary<SettingId, bool> saved)
         {
-            PlayerPrefs.SetString(_key, JsonUtility.ToJson(data));
+            var save = new Save();
+            foreach (var pair in saved)
+            {
+                save.Entries.Add(new Entry { Id = pair.Key.ToString(), Enabled = pair.Value });
+            }
+
+            PlayerPrefs.SetString(_key, JsonUtility.ToJson(save));
             PlayerPrefs.Save();
+        }
+
+        [Serializable]
+        private sealed class Save
+        {
+            public List<Entry> Entries = new();
+        }
+
+        [Serializable]
+        private struct Entry
+        {
+            public string Id;
+            public bool Enabled;
         }
     }
 }

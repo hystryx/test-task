@@ -50,10 +50,10 @@ namespace TreasureHunt.Meta
             view.LevelText.gameObject.SetActive(Args.HasLevel);
             view.StartButton.gameObject.SetActive(Args.HasLevel);
             view.ComingSoon.SetActive(!Args.HasLevel);
-            view.StartClicked += Start;
-            view.SettingsClicked += () => OpenSettingsAsync(ct).Forget();
+            AddDisposable(view.StartButton.Listen(Start));
+            AddDisposable(view.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()));
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
-            Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters));
+            Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters, true));
         }
 
         private void Start()

@@ -9,18 +9,19 @@ namespace TreasureHunt.Level
 {
     internal sealed class RevealChestController : VisualCommandController<OpenChestCommand>
     {
-        private const float Seconds = 0.3f;
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
+        private readonly ChestRevealConfig _config;
 
         public RevealChestController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene, RoundScreen screen) : base(controllerFactory)
+            SceneRootView scene, RoundScreen screen,
+            ChestRevealConfig config) : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _screen = screen;
+            _config = config;
         }
 
         protected override bool IsActual() =>
@@ -40,7 +41,7 @@ namespace TreasureHunt.Level
                 effect.Value.PlaceAt(chest.transform);
             }
 
-            await UniTask.Delay(TimeSpan.FromSeconds(Seconds), ct: ct);
+            await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), ct: ct);
         }
     }
 }

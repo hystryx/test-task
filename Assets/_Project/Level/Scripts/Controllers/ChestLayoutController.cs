@@ -8,17 +8,14 @@ namespace TreasureHunt.Level
     /// <summary>Fits the chest grid into LevelView.ChestArea and refits it when the area changes.</summary>
     internal sealed class ChestLayoutController : ControllerBase<LevelView>
     {
-        /// <summary>World size a chest of scale 1 takes, with the gap to its neighbours.</summary>
-        private static readonly Vector2 Cell = new(1.8f, 2f);
-
-        /// <summary>So that tablets do not get giant chests.</summary>
-        internal const float MaxScale = 1.25f;
-
         private readonly Vector3[] _corners = new Vector3[4];
+        private readonly ChestLayoutConfig _config;
         private Rect _fitted;
 
-        public ChestLayoutController(IControllerFactory controllerFactory) : base(controllerFactory)
+        public ChestLayoutController(IControllerFactory controllerFactory, ChestLayoutConfig config)
+            : base(controllerFactory)
         {
+            _config = config;
         }
 
         protected override void OnStart()
@@ -48,15 +45,15 @@ namespace TreasureHunt.Level
             _fitted = area;
 
             var count = Args.Chests.Count;
-            var (columns, scale) = Fit(count, area.size);
+            var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.maxScale);
             var rows = (count + columns - 1) / columns;
             for (var i = 0; i < count; i++)
             {
                 var row = i / columns;
                 // The last row may be shorter: it is centred too.
                 var inRow = Mathf.Min(columns, count - row * columns);
-                var x = (i % columns - (inRow - 1) / 2f) * Cell.x * scale;
-                var y = ((rows - 1) / 2f - row) * Cell.y * scale;
+                var x = (i % columns - (inRow - 1) / 2f) * _config.CellSize.x * scale;
+                var y = ((rows - 1) / 2f - row) * _config.CellSize.y * scale;
                 var chest = Args.Chests[i].transform;
                 chest.position = new Vector3(area.center.x + x, area.center.y + y, 0f);
                 chest.localScale = new Vector3(scale, scale, 1f);
@@ -66,7 +63,8 @@ namespace TreasureHunt.Level
         /// <summary>
         /// Of all column counts the one with the largest chests; on a tie the fuller grid, then the wider one.
         /// </summary>
-        internal static (int columns, float scale) Fit(int count, Vector2 area)
+        internal static (int columns, float scale) Fit(int count, Vector2 area, Vector2 cell,
+            float maxScale)
         {
             var best = (columns: 1, scale: 0f);
             var bestEmpty = int.MaxValue;
@@ -74,7 +72,7 @@ namespace TreasureHunt.Level
             {
                 var rows = (count + columns - 1) / columns;
                 var empty = columns * rows - count;
-                var scale = Mathf.Min(area.x / (columns * Cell.x), area.y / (rows * Cell.y), MaxScale);
+                var scale = Mathf.Min(area.x / (columns * cell.x), area.y / (rows * cell.y), maxScale);
                 if (scale < best.scale || (scale == best.scale && empty > bestEmpty))
                 {
                     continue;

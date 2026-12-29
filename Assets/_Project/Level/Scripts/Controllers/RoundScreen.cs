@@ -9,7 +9,6 @@ namespace TreasureHunt.Level
     {
         internal LevelView View { get; set; }
         internal bool HomeAfterWin { get; set; }
-        internal CurrencyCounterUpdates CounterUpdates { get; } = new();
         /// <summary>The balances the counters show: a reward is added when it lands.</summary>
         internal Dictionary<string, long> ShownBalances { get; } = new();
         /// <summary>The rewards of the chest revealed last.</summary>

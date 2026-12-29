@@ -33,7 +33,7 @@ namespace TreasureHunt.Level
                 _screen.Keep(popup);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
                 popup.Value.RewardText.text = Describe();
-                popup.Value.Clicked += () => _screen.Finish(LevelResult.Won);
+                _screen.Keep(popup.Value.Button.Listen(() => _screen.Finish(LevelResult.Won)));
                 _screen.FitSafeArea(popup.Value.SafeArea);
             }
             else
@@ -41,7 +41,7 @@ namespace TreasureHunt.Level
                 var popup = await _resources.InstantiateAsync<LossPopupView>(LevelAssets.LossPopup, _scene.PopupRoot,
                     ct);
                 _screen.Keep(popup);
-                popup.Value.RetryClicked += () => _screen.Finish(LevelResult.Lost);
+                _screen.Keep(popup.Value.RetryButton.Listen(() => _screen.Finish(LevelResult.Lost)));
                 _screen.FitSafeArea(popup.Value.SafeArea);
             }
         }

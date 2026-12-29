@@ -1,4 +1,3 @@
-using System;
 using MessagePipe;
 using Playtika.Controllers;
 using TreasureHunt.Wallet;
@@ -8,26 +7,18 @@ namespace TreasureHunt.Common
     public readonly struct CurrencyCountersArgs
     {
         /// <param name="view">The counters to drive.</param>
-        /// <param name="manual">Null: the counters follow the wallet. Otherwise they change only through it.</param>
-        public CurrencyCountersArgs(CurrencyCountersView view, CurrencyCounterUpdates manual = null)
+        /// <param name="followsWallet">False: after the start balances the caller sets the texts itself.</param>
+        public CurrencyCountersArgs(CurrencyCountersView view, bool followsWallet)
         {
             View = view;
-            Manual = manual;
+            FollowsWallet = followsWallet;
         }
 
         public CurrencyCountersView View { get; }
-        public CurrencyCounterUpdates Manual { get; }
+        public bool FollowsWallet { get; }
     }
 
-    /// <summary>Updates counters by hand, as the round does when a reward lands.</summary>
-    public sealed class CurrencyCounterUpdates
-    {
-        public event Action<string, long> Shown;
-
-        public void Show(string currencyId, long balance) => Shown?.Invoke(currencyId, balance);
-    }
-
-    /// <summary>Shows the wallet balances, then follows the wallet or the manual updates until stopped.</summary>
+    /// <summary>Shows the wallet balances, then follows the wallet until stopped, if asked to.</summary>
     public sealed class CurrencyCountersController : ControllerBase<CurrencyCountersArgs>
     {
         private readonly IWallet _wallet;
@@ -47,22 +38,9 @@ namespace TreasureHunt.Common
                 Show(counter.CurrencyId, _wallet.GetBalance(counter.CurrencyId));
             }
 
-            var manual = Args.Manual;
-            if (manual == null)
+            if (Args.FollowsWallet)
             {
                 AddDisposable(_changed.Subscribe(message => Show(message.CurrencyId, message.Balance)));
-            }
-            else
-            {
-                manual.Shown += Show;
-            }
-        }
-
-        protected override void OnStop()
-        {
-            if (Args.Manual != null)
-            {
-                Args.Manual.Shown -= Show;
             }
         }
 

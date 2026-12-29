@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,10 +14,6 @@ namespace TreasureHunt.Common
         [SerializeField] private Toggle _music;
         [SerializeField] private Toggle _haptics;
 
-        public event Action CloseClicked;
-        public event Action HomeClicked;
-        public event Action<SettingId, bool> Toggled;
-
         public SafeAreaView SafeArea => _safeArea;
         public CanvasGroup Group => _group;
         public RectTransform Panel => _panel;
@@ -31,14 +26,5 @@ namespace TreasureHunt.Common
             SettingId.Music => _music,
             _ => _haptics
         };
-
-        private void Awake()
-        {
-            _closeButton.onClick.AddListener(() => CloseClicked?.Invoke());
-            _homeButton.onClick.AddListener(() => HomeClicked?.Invoke());
-            _sound.onValueChanged.AddListener(value => Toggled?.Invoke(SettingId.Sound, value));
-            _music.onValueChanged.AddListener(value => Toggled?.Invoke(SettingId.Music, value));
-            _haptics.onValueChanged.AddListener(value => Toggled?.Invoke(SettingId.Haptics, value));
-        }
     }
 }

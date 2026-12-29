@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
+using TreasureHunt.Common;
 
 namespace TreasureHunt.Level
 {
@@ -78,18 +79,6 @@ namespace TreasureHunt.Level
             var opening = _opening;
             _opening = null;
             opening?.Cancel();
-        }
-
-        private sealed class Subscription : IDisposable
-        {
-            private readonly Action _unsubscribe;
-
-            public Subscription(Action unsubscribe)
-            {
-                _unsubscribe = unsubscribe;
-            }
-
-            public void Dispose() => _unsubscribe();
         }
     }
 }

@@ -11,3 +11,7 @@
 | Addressables | 2.9.1 | Scene and asset loading behind the resource service |
 
 Controllers Tree has no VContainer integration, so the project uses its own `IControllerFactory` on top of `IObjectResolver`. A different factory can be passed to individual `Execute` / `ExecuteAndWaitResultAsync` calls, which is how a child scope is given to a scene.
+
+## Trade-offs
+
+- **No pull requests.** Tasks are merged straight into `main`. This is not how it should be done: normally every change goes through a pull request with a review. The project is small and the time is limited, so the simpler way was chosen here.

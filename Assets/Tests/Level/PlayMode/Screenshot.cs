@@ -17,7 +17,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
             target.Release();
         }
 
-        public static void Save(Camera camera, RenderTexture target, string name)
+        public static void Save(Camera camera, RenderTexture target, string name,
+            string folder = "Logs/Layout")
         {
             camera.Render();
             var previous = RenderTexture.active;
@@ -25,8 +26,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var picture = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
             RenderTexture.active = previous;
-            Directory.CreateDirectory("Logs/Layout");
-            File.WriteAllBytes($"Logs/Layout/{name}.png", picture.EncodeToPNG());
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes($"{folder}/{name}.png", picture.EncodeToPNG());
             Object.Destroy(picture);
         }
     }

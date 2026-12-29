@@ -483,7 +483,7 @@ classDiagram
 
 - While the popup is open over a round, `LevelSceneController` sets `Time.timeScale` to 0. The opening chest freezes and then continues from the same point. The popup animates on unscaled time.
 - The time scale is restored when the popup closes and when the controller stops.
-- Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent.
+- Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent. A round that has ended cannot be left: the popup has no leave button.
 - A change is saved at once. The save holds only what the player has changed; the rest comes from `DefaultSettingsConfig`, where all toggles are on.
 
 ## 9. Configs

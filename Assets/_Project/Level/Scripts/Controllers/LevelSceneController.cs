@@ -128,8 +128,9 @@ namespace TreasureHunt.Level
             }
             _settingsOpen = true;
             Time.timeScale = 0f;
+            // A round that has ended cannot be left: the popup offers Home only while it is played.
             var result = await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs,
-                SettingsPopupResult>(new SettingsPopupArgs(true), ct);
+                SettingsPopupResult>(new SettingsPopupArgs(_model.Current.Phase == RoundPhase.Playing), ct);
             Time.timeScale = 1f;
             _settingsOpen = false;
             if (result == SettingsPopupResult.LeaveToHome)

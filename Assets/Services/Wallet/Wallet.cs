@@ -4,26 +4,32 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using MessagePipe;
 using TreasureHunt.Config;
+using UnityEngine;
 
 namespace TreasureHunt.Wallet
 {
-    /// <summary>In memory only: nothing is saved.</summary>
-    internal sealed class MockWallet : IWallet
+    internal sealed class Wallet : IWallet
     {
         private readonly Dictionary<string, long> _balances = new();
         private readonly IConfigService _configs;
+        private readonly IWalletStorage _storage;
         private readonly IPublisher<BalanceChangedMessage> _changed;
+        private bool _saving;
+        private bool _unsaved;
 
-        public MockWallet(IConfigService configs, IPublisher<BalanceChangedMessage> changed)
+        public Wallet(IConfigService configs, IWalletStorage storage, IPublisher<BalanceChangedMessage> changed)
         {
             _configs = configs;
+            _storage = storage;
             _changed = changed;
         }
 
         public async UniTask InitializeAsync(CancellationToken ct)
         {
+            var saved = await _storage.LoadAsync(ct);
             var defaults = await _configs.LoadAsync<DefaultBalances>(DefaultBalances.ConfigKey, ct);
             foreach (var pair in defaults.Balances) _balances[pair.Key] = pair.Value;
+            foreach (var pair in saved) _balances[pair.Key] = pair.Value;
         }
 
         public long GetBalance(string currencyId) => _balances.TryGetValue(currencyId, out var value) ? value : 0;
@@ -31,14 +37,15 @@ namespace TreasureHunt.Wallet
         public void Add(string currencyId, long amount)
         {
             ThrowIfNotPositive(amount);
-            Set(currencyId, GetBalance(currencyId) + amount);
+            Set(currencyId, checked(GetBalance(currencyId) + amount));
         }
 
         public bool TrySpend(string currencyId, long amount)
         {
             ThrowIfNotPositive(amount);
-            if (GetBalance(currencyId) < amount) return false;
-            Set(currencyId, GetBalance(currencyId) - amount);
+            var balance = GetBalance(currencyId);
+            if (balance < amount) return false;
+            Set(currencyId, balance - amount);
             return true;
         }
 
@@ -50,7 +57,29 @@ namespace TreasureHunt.Wallet
         private void Set(string currencyId, long balance)
         {
             _balances[currencyId] = balance;
+            _unsaved = true;
+            if (!_saving) SaveAsync().Forget();
             _changed.Publish(new BalanceChangedMessage(currencyId, balance));
+        }
+
+        /// <summary>One write at a time. Changes made during a write go into the next one.</summary>
+        private async UniTaskVoid SaveAsync()
+        {
+            _saving = true;
+            while (_unsaved)
+            {
+                _unsaved = false;
+                try
+                {
+                    await _storage.SaveAsync(new Dictionary<string, long>(_balances), CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                }
+            }
+
+            _saving = false;
         }
     }
 }

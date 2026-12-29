@@ -8,7 +8,9 @@ namespace TreasureHunt.Wallet
         public static void RegisterWallet(this IContainerBuilder builder, MessagePipeOptions options)
         {
             builder.RegisterMessageBroker<BalanceChangedMessage>(options);
-            builder.Register<IWallet, MockWallet>(Lifetime.Singleton);
+            builder.Register<IWalletStorage>(_ => new PlayerPrefsWalletStorage(PlayerPrefsWalletStorage.DefaultKey),
+                Lifetime.Singleton);
+            builder.Register<IWallet, Wallet>(Lifetime.Singleton);
         }
     }
 }

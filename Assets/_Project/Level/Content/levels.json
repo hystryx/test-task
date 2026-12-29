@@ -1,0 +1,84 @@
+{
+  "levels": [
+    {
+      "chests": 3,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 5, "max": 10 },
+        { "currencyId": "gems", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "chests": 4,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 5, "max": 10 },
+        { "currencyId": "gems", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "chests": 5,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 8, "max": 15 },
+        { "currencyId": "gems", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "chests": 6,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 10, "max": 20 },
+        { "currencyId": "gems", "min": 1, "max": 1 }
+      ]
+    },
+    {
+      "chests": 7,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 12, "max": 25 },
+        { "currencyId": "gems", "min": 1, "max": 2 }
+      ]
+    },
+    {
+      "chests": 8,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 15, "max": 30 },
+        { "currencyId": "gems", "min": 1, "max": 2 }
+      ]
+    },
+    {
+      "chests": 9,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 20, "max": 35 },
+        { "currencyId": "gems", "min": 1, "max": 2 }
+      ]
+    },
+    {
+      "chests": 10,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 25, "max": 40 },
+        { "currencyId": "gems", "min": 1, "max": 2 }
+      ]
+    },
+    {
+      "chests": 11,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 30, "max": 50 },
+        { "currencyId": "gems", "min": 1, "max": 3 }
+      ]
+    },
+    {
+      "chests": 12,
+      "attempts": 2,
+      "chestRewards": [
+        { "currencyId": "coins", "min": 40, "max": 60 },
+        { "currencyId": "gems", "min": 1, "max": 3 }
+      ]
+    }
+  ]
+}

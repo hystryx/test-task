@@ -45,11 +45,14 @@ namespace TreasureHunt.Level
 
         public TCommand Command { get; }
         public VisualStates States { get; }
-        /// <summary>Called when the command turns out to be actual and starts to play.</summary>
+        /// <summary>Called when the command has something to show and starts to play.</summary>
         public Action Started { get; }
     }
 
-    /// <summary>Shows one logic command. IsActual is checked when it starts, not when it is queued.</summary>
+    /// <summary>
+    /// Shows one logic command. Each controller checks at the start of its flow whether it still has something
+    /// to show: if not, it completes as Skipped, otherwise it calls NotifyStarted and plays.
+    /// </summary>
     public abstract class VisualCommandController<TCommand>
         : ControllerWithResultBase<VisualCommandArgs<TCommand>, VisualOutcome>
         where TCommand : ICommand
@@ -61,21 +64,8 @@ namespace TreasureHunt.Level
         protected TCommand Command => Args.Command;
         protected VisualStates States => Args.States;
 
-        protected virtual bool IsActual() => true;
+        protected void NotifyStarted() => Args.Started?.Invoke();
 
-        protected abstract UniTask PlayAsync(CancellationToken ct);
-
-        protected sealed override async UniTask OnFlowAsync(CancellationToken ct)
-        {
-            if (!IsActual())
-            {
-                Complete(VisualOutcome.Skipped);
-                return;
-            }
-
-            Args.Started?.Invoke();
-            await PlayAsync(ct);
-            Complete(VisualOutcome.Completed);
-        }
+        protected abstract override UniTask OnFlowAsync(CancellationToken ct);
     }
 }

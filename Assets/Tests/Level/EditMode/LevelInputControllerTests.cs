@@ -345,9 +345,11 @@ namespace TreasureHunt.Level.Tests
                 _played = played;
             }
 
-            protected override UniTask PlayAsync(CancellationToken ct)
+            protected override UniTask OnFlowAsync(CancellationToken ct)
             {
+                NotifyStarted();
                 _played.Add(new Played(Command, States));
+                Complete(VisualOutcome.Completed);
                 return UniTask.CompletedTask;
             }
         }

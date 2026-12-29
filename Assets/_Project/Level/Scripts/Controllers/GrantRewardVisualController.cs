@@ -28,13 +28,16 @@ namespace TreasureHunt.Level
             _effects = effects;
         }
 
-        protected override async UniTask PlayAsync(CancellationToken ct)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
+            // Always played: the reward is already in the wallet.
+            NotifyStarted();
             var reward = Command.Reward;
             var counter = _screen.Counter(reward.Currency);
             // A currency without a counter has nowhere to fly.
             if (counter == null)
             {
+                Complete(VisualOutcome.Completed);
                 return;
             }
 
@@ -74,6 +77,7 @@ namespace TreasureHunt.Level
 
             _screen.ShownBalances[reward.Currency] += reward.Amount;
             counter.Amount.text = _screen.ShownBalances[reward.Currency].ToString();
+            Complete(VisualOutcome.Completed);
         }
     }
 }

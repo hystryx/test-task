@@ -15,11 +15,17 @@ namespace TreasureHunt.Level
             _screen = screen;
         }
 
-        protected override bool IsActual() => States.Current.Phase == States.After.Phase;
-
-        protected override UniTask PlayAsync(CancellationToken ct)
+        protected override UniTask OnFlowAsync(CancellationToken ct)
         {
+            if (States.Current.Phase != States.After.Phase)
+            {
+                Complete(VisualOutcome.Skipped);
+                return UniTask.CompletedTask;
+            }
+
+            NotifyStarted();
             _screen.Finished.TrySetResult(Command.Result);
+            Complete(VisualOutcome.Completed);
             return UniTask.CompletedTask;
         }
     }

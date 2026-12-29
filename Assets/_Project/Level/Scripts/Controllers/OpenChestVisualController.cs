@@ -23,11 +23,15 @@ namespace TreasureHunt.Level
             _config = config;
         }
 
-        protected override bool IsActual() =>
-            States.Current.Chests[Command.ChestIndex] == States.After.Chests[Command.ChestIndex];
-
-        protected override async UniTask PlayAsync(CancellationToken ct)
+        protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
+            if (States.Current.Chests[Command.ChestIndex] != States.After.Chests[Command.ChestIndex])
+            {
+                Complete(VisualOutcome.Skipped);
+                return;
+            }
+
+            NotifyStarted();
             var chest = _screen.View.Chests[Command.ChestIndex];
             var winning = States.After.Chests[Command.ChestIndex] == ChestState.Winning;
             chest.Animator.Play(winning ? ChestView.Winning : ChestView.Opened);
@@ -49,6 +53,7 @@ namespace TreasureHunt.Level
                 .AddDisposables(this);
 
             await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), cancellationToken: ct);
+            Complete(VisualOutcome.Completed);
         }
     }
 }

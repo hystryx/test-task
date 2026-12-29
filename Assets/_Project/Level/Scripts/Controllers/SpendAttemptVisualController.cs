@@ -16,12 +16,18 @@ namespace TreasureHunt.Level
 
         internal static string Format(int attemptsLeft) => $"Attempts: {attemptsLeft}";
 
-        /// <summary>Otherwise a newer command shows it.</summary>
-        protected override bool IsActual() => States.Current.AttemptsLeft == States.After.AttemptsLeft;
-
-        protected override UniTask PlayAsync(CancellationToken ct)
+        protected override UniTask OnFlowAsync(CancellationToken ct)
         {
+            // A newer command shows it.
+            if (States.Current.AttemptsLeft != States.After.AttemptsLeft)
+            {
+                Complete(VisualOutcome.Skipped);
+                return UniTask.CompletedTask;
+            }
+
+            NotifyStarted();
             _screen.View.Hud.AttemptsText.text = Format(States.After.AttemptsLeft);
+            Complete(VisualOutcome.Completed);
             return UniTask.CompletedTask;
         }
     }

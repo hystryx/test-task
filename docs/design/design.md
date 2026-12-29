@@ -301,8 +301,8 @@ classDiagram
     <<abstract>>
     #TCommand Command
     #VisualStates States
-    #IsActual() bool
-    #PlayAsync(CancellationToken) UniTask
+    #NotifyStarted()
+    #OnFlowAsync(CancellationToken) UniTask
   }
   class VisualStates {
     +RoundState Initial
@@ -332,7 +332,7 @@ classDiagram
 | `After` | right after its own logic command |
 | `Current` | now, read from `RoundModel` on every access |
 
-A visual command calls `IsActual()` when it starts, not when it is queued:
+Each visual command checks the state itself when it starts, not when it is queued, and completes as `Skipped` if there is nothing left to show:
 
 | Controller | Logic command | Plays when |
 | --- | --- | --- |

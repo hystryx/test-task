@@ -1,18 +1,27 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using MessagePipe;
+using UnityEngine;
 
 namespace TreasureHunt.Level
 {
-    /// <summary>Placeholder: shows nothing, only publishes the messages of every command.</summary>
+    /// <summary>Queues the commands of the chains, runs them one by one and publishes their messages.</summary>
     public sealed class VisualCommandRunner
     {
         private readonly RoundModel _model;
+        private readonly VisualCommandMap _map;
         private readonly IPublisher<VisualCommandStarted> _started;
         private readonly IPublisher<VisualCommandFinished> _finished;
+        private readonly Queue<(IRoundCommand command, VisualStates states)> _queue = new();
+        private UniTaskCompletionSource _added;
 
-        public VisualCommandRunner(RoundModel model, IPublisher<VisualCommandStarted> started,
+        public VisualCommandRunner(RoundModel model, VisualCommandMap map, IPublisher<VisualCommandStarted> started,
             IPublisher<VisualCommandFinished> finished)
         {
             _model = model;
+            _map = map;
             _started = started;
             _finished = finished;
         }
@@ -20,10 +29,39 @@ namespace TreasureHunt.Level
         public void Play(RoundChain chain)
         {
             foreach (var applied in chain.Commands)
+                _queue.Enqueue((applied.Command,
+                    new VisualStates(chain.Initial, applied.Before, applied.After, _model)));
+
+            _added?.TrySetResult();
+        }
+
+        internal async UniTask RunAsync(VisualPlaybackController host, CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
             {
-                var states = new VisualStates(chain.Initial, applied.Before, applied.After, _model);
-                _started.Publish(new VisualCommandStarted(applied.Command, states));
-                _finished.Publish(new VisualCommandFinished(applied.Command, states, VisualOutcome.Completed));
+                if (_queue.Count == 0)
+                {
+                    _added = new UniTaskCompletionSource();
+                    await _added.Task.AttachExternalCancellation(cancellationToken);
+                    continue;
+                }
+
+                var (command, states) = _queue.Dequeue();
+                var outcome = VisualOutcome.Cancelled;
+                try
+                {
+                    outcome = await _map.Get(command.GetType())(host, command, states,
+                        () => _started.Publish(new VisualCommandStarted(command, states)), cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    // One broken visual must not hold back the rest, the result popup above all.
+                    Debug.LogException(exception);
+                }
+                finally
+                {
+                    _finished.Publish(new VisualCommandFinished(command, states, outcome));
+                }
             }
         }
     }

@@ -1,0 +1,237 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Cysharp.Threading.Tasks;
+using NUnit.Framework;
+using TreasureHunt.Common;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace TreasureHunt.Level.Tests.PlayMode
+{
+    public sealed class RoundScreenTests
+    {
+        private const float Opening = 0.6f;
+
+        private RoundHarness _round;
+
+        [UnityTearDown]
+        public IEnumerator TearDown() => UniTask.ToCoroutine(async () =>
+        {
+            if (_round != null) await _round.StopAsync();
+            _round = null;
+        });
+
+        [UnityTest]
+        public IEnumerator TapOnAnotherChest_CancelsTheOpening() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening);
+            _round.Tap(0);
+            await Seconds(Opening / 2);
+            _round.Tap(1);
+            await UniTask.DelayFrame(2);
+            Assert.IsFalse(_round.IsIn(0, ChestAnimation.Opening));
+            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Opening));
+
+            await Until(() => _round.Model.Current.Chests[1] == ChestState.Opened);
+            await Seconds(Opening);
+            Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
+            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Closed));
+            Assert.AreEqual(1, _round.Model.Current.AttemptsLeft);
+            Assert.AreEqual(1, _round.Wallet.Adds, "Only the second chest paid");
+        });
+
+        [UnityTest]
+        public IEnumerator TapDuringClosing_StartsTheOpeningAgain() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening);
+            _round.Tap(0);
+            await Seconds(Opening / 2);
+            _round.Tap(1);
+            _round.Tap(0);
+            await UniTask.DelayFrame(2);
+            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Opening));
+            Assert.Less(_round.Progress(0), 0.5f);
+
+            await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
+            Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[1]);
+        });
+
+        [UnityTest]
+        public IEnumerator TapOnTheOpeningChest_DoesNothing() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening);
+            _round.Tap(0);
+            await Seconds(Opening / 2);
+            var progress = _round.Progress(0);
+            _round.Tap(0);
+            await UniTask.DelayFrame(2);
+            Assert.IsTrue(_round.IsIn(0, ChestAnimation.Opening));
+            Assert.GreaterOrEqual(_round.Progress(0), progress, "The opening did not restart");
+
+            await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
+            Assert.AreEqual(1, _round.Wallet.Adds);
+        });
+
+        [UnityTest]
+        public IEnumerator TapOnAnOpenChest_DoesNotCancelTheOpening() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening, attempts: 3);
+            _round.Tap(0);
+            await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
+            _round.Tap(1);
+            await Seconds(Opening / 2);
+            _round.Tap(0);
+            await UniTask.DelayFrame(2);
+            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Opening));
+
+            await Until(() => _round.Model.Current.Chests[1] == ChestState.Opened);
+            Assert.AreEqual(2, _round.Wallet.Adds);
+        });
+
+        [UnityTest]
+        public IEnumerator TapAfterTheEnd_DoesNothing() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(0f, attempts: 1);
+            _round.Tap(0);
+            Assert.AreEqual(RoundPhase.Lost, _round.Model.Current.Phase);
+            _round.Tap(1);
+            await UniTask.DelayFrame(3);
+            Assert.IsTrue(_round.IsIn(1, ChestAnimation.Closed));
+            Assert.AreEqual(1, _round.Wallet.Adds);
+        });
+
+        [UnityTest]
+        public IEnumerator NoOpeningTime_OpensAtOnce([Values(0f, -1f)] float seconds) => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(seconds);
+            _round.Tap(0);
+            Assert.AreEqual(ChestState.Opened, _round.Model.Current.Chests[0]);
+            await Until(() => _round.IsIn(0, ChestAnimation.Opened));
+        });
+
+        [UnityTest]
+        public IEnumerator Visuals_ShowTheAttemptsAndTheLandedReward() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(0f);
+            var coins = _round.View.Hud.Counters.Counters.First(c => c.CurrencyId == CurrencyIds.Coins);
+            Assert.AreEqual("Attempts: 2", _round.View.Hud.AttemptsText.text);
+            _round.Tap(0);
+            Assert.AreEqual("0", coins.Amount.text, "The counter waits for the reward");
+
+            await Until(() => _round.Messages.Contains("Completed GrantRewardCommand"));
+            Assert.AreEqual("Attempts: 1", _round.View.Hud.AttemptsText.text);
+            Assert.AreEqual("10", coins.Amount.text);
+            Assert.AreEqual(0, _round.Scene.RewardRoot.childCount, "The flying icon is gone");
+        });
+
+        [UnityTest]
+        public IEnumerator OutdatedCommands_AreSkippedAndPublishOnlyFinished() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(0f, attempts: 3);
+            var first = _round.Handler.Handle(new OpenChestRequest(0));
+            var second = _round.Handler.Handle(new OpenChestRequest(1));
+            _round.Runner.Play(first);
+            _round.Runner.Play(second);
+            await Until(() => _round.Messages.Count(m => m == "Completed GrantRewardCommand") == 2);
+
+            var attempts = _round.Messages.Where(m => m.EndsWith(nameof(SpendAttemptCommand))).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "Skipped SpendAttemptCommand",
+                "Started SpendAttemptCommand",
+                "Completed SpendAttemptCommand"
+            }, attempts);
+            Assert.AreEqual("Attempts: 1", _round.View.Hud.AttemptsText.text);
+        });
+
+        [UnityTest]
+        public IEnumerator LeavingDuringAnOpening_SendsNoRequest() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening);
+            _round.Tap(0);
+            await Seconds(Opening / 2);
+            var popup = await OpenSettings();
+            Assert.AreEqual(0f, Time.timeScale);
+            popup.HomeButton.onClick.Invoke();
+
+            await Until(() => _round.Result != null);
+            Assert.AreEqual(LevelResult.Left, _round.Result);
+            Assert.AreEqual(1f, Time.timeScale);
+            await Seconds(Opening);
+            Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
+            Assert.AreEqual(2, _round.Model.Current.AttemptsLeft);
+            Assert.AreEqual(0, _round.Wallet.Adds);
+            Assert.IsNull(Object.FindAnyObjectByType<LevelView>());
+            Assert.IsNull(Object.FindAnyObjectByType<EffectView>());
+        });
+
+        [UnityTest]
+        public IEnumerator Settings_PauseTheOpeningAndRestoreTheTimeScale() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(Opening);
+            _round.Tap(0);
+            await Seconds(Opening / 2);
+            var popup = await OpenSettings();
+            var progress = _round.Progress(0);
+            await UniTask.Delay(TimeSpan.FromSeconds(Opening), DelayType.UnscaledDeltaTime);
+            Assert.AreEqual(progress, _round.Progress(0), 0.05f, "The opening is frozen");
+            Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
+
+            popup.CloseButton.onClick.Invoke();
+            Assert.AreEqual(1f, Time.timeScale);
+            await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
+        });
+
+        [UnityTest]
+        public IEnumerator Win_ShowsTheRewardsOfTheLastChest([Values(false, true)] bool home) => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(0f, homeAfterWin: home);
+            _round.Tap(0);
+            _round.Tap(2);
+            var popup = await Find<WinPopupView>();
+            Assert.AreEqual(home ? "Home" : "Continue", popup.ButtonText.text);
+            Assert.AreEqual("+20 Coins", popup.RewardText.text, "The chest and the level reward, not the first chest");
+            popup.Button.onClick.Invoke();
+            Assert.AreEqual(LevelResult.Won, _round.Result);
+        });
+
+        [UnityTest]
+        public IEnumerator Loss_RetryCompletesWithLost() => Run(async () =>
+        {
+            _round = await RoundHarness.StartAsync(0f, attempts: 1);
+            _round.Tap(0);
+            var popup = await Find<LossPopupView>();
+            popup.RetryButton.onClick.Invoke();
+            Assert.AreEqual(LevelResult.Lost, _round.Result);
+        });
+
+        private static IEnumerator Run(Func<UniTask> test) => UniTask.ToCoroutine(test);
+
+        private static UniTask Seconds(float seconds) => UniTask.Delay(TimeSpan.FromSeconds(seconds));
+
+        private static async UniTask Until(Func<bool> condition)
+        {
+            var deadline = Time.realtimeSinceStartup + 10f;
+            while (!condition())
+            {
+                Assert.Less(Time.realtimeSinceStartup, deadline, "Timed out");
+                await UniTask.Yield();
+            }
+        }
+
+        private static async UniTask<T> Find<T>() where T : MonoBehaviour
+        {
+            await Until(() => Object.FindAnyObjectByType<T>() != null);
+            await UniTask.Yield();
+            return Object.FindAnyObjectByType<T>();
+        }
+
+        private async UniTask<SettingsPopupView> OpenSettings()
+        {
+            _round.View.Hud.SettingsButton.onClick.Invoke();
+            return await Find<SettingsPopupView>();
+        }
+    }
+}

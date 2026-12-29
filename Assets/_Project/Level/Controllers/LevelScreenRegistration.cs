@@ -15,7 +15,19 @@ namespace TreasureHunt.Level
         /// <summary>Level scope. Controllers need no registration.</summary>
         public static void RegisterLevelScreen(this IContainerBuilder builder)
         {
+            builder.Register<RoundScreen>(Lifetime.Scoped);
             builder.Register<VisualCommandRunner>(Lifetime.Scoped);
+            builder.RegisterInstance(CreateVisualCommandMap());
+        }
+
+        private static VisualCommandMap CreateVisualCommandMap()
+        {
+            var map = new VisualCommandMap();
+            map.Bind<OpenChestCommand, RevealChestController>();
+            map.Bind<SpendAttemptCommand, UpdateAttemptsController>();
+            map.Bind<GrantRewardCommand, FlyRewardController>();
+            map.Bind<FinishRoundCommand, ShowRoundResultController>();
+            return map;
         }
     }
 }

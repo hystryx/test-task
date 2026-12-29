@@ -1,21 +1,27 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 
 namespace TreasureHunt.Level
 {
     /// <summary>Which visual controller shows which logic command.</summary>
     public sealed class VisualCommandMap
     {
-        private readonly Dictionary<Type, Type> _controllers = new();
+        internal delegate UniTask<VisualOutcome> Launch(VisualPlaybackController host, IRoundCommand command,
+            VisualStates states, Action started, CancellationToken cancellationToken);
+
+        private readonly Dictionary<Type, Launch> _launches = new();
 
         public void Bind<TCommand, TController>()
             where TCommand : IRoundCommand
             where TController : VisualCommandController<TCommand>
         {
-            _controllers[typeof(TCommand)] = typeof(TController);
+            _launches[typeof(TCommand)] = (host, command, states, started, cancellationToken) =>
+                host.RunAsync<TController, TCommand>(
+                    new VisualCommandArgs<TCommand>((TCommand)command, states, started), cancellationToken);
         }
 
-        internal bool TryGet(Type commandType, out Type controllerType) =>
-            _controllers.TryGetValue(commandType, out controllerType);
+        internal Launch Get(Type commandType) => _launches[commandType];
     }
 }

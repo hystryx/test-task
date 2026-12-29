@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using MessagePipe;
+using Playtika.Controllers;
+using TreasureHunt.Common;
+using TreasureHunt.Config;
+using TreasureHunt.ResourceLoading;
+using TreasureHunt.Wallet;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using VContainer;
+using VContainer.Internal;
+using Object = UnityEngine.Object;
+
+namespace TreasureHunt.Level.Tests.PlayMode
+{
+    /// <summary>
+    /// Runs LevelSceneController in the real level scene with the real prefabs. The config, wallet and settings are
+    /// fakes, and the winning chest is chosen by the test.
+    /// </summary>
+    internal sealed class RoundHarness
+    {
+        private readonly CancellationTokenSource _cancellation = new();
+        private IResource<SceneRootView> _scene;
+        private IObjectResolver _scope;
+
+        public RoundModel Model { get; private set; }
+        public LevelView View { get; private set; }
+        public SceneRootView Scene => _scene.Value;
+        public FakeWallet Wallet { get; } = new();
+        public VisualCommandRunner Runner => _scope.Resolve<VisualCommandRunner>();
+        public RoundRequestHandler Handler => _scope.Resolve<RoundRequestHandler>();
+        public LevelResult? Result { get; private set; }
+        /// <summary>"Started OpenChestCommand", "Skipped SpendAttemptCommand" and so on.</summary>
+        public List<string> Messages { get; } = new();
+
+        public static async UniTask<RoundHarness> StartAsync(float openingSeconds, int chests = 3, int attempts = 2,
+            int winningChest = 2, bool homeAfterWin = false)
+        {
+            var harness = new RoundHarness();
+            await harness.RunAsync(openingSeconds, chests, attempts, winningChest, homeAfterWin);
+            return harness;
+        }
+
+        private async UniTask RunAsync(float openingSeconds, int chests, int attempts, int winningChest,
+            bool homeAfterWin)
+        {
+            var rewards = new[] { new RewardDefinition(CurrencyIds.Coins, 10, 10) };
+            var level = new LevelData(chests, attempts, rewards);
+            var state = new RoundState(Enumerable.Repeat(ChestState.Closed, chests).ToArray(), attempts, winningChest,
+                RoundPhase.Playing);
+            Model = new RoundModel(state);
+
+            var builder = new ContainerBuilder();
+            builder.RegisterResourceLoading();
+            var options = builder.RegisterMessagePipe();
+            builder.RegisterMessageBroker<BalanceChangedMessage>(options);
+            builder.RegisterLevelMessages(options);
+            var root = builder.Build();
+            _scene = await root.Resolve<IResourceService>()
+                .LoadSceneAsync<SceneRootView>(LevelAssets.Scene, _cancellation.Token);
+
+            _scope = root.CreateScope(scope =>
+            {
+                scope.RegisterInstance(_scene.Value);
+                scope.RegisterInstance(level);
+                scope.RegisterInstance(Model);
+                scope.RegisterInstance(new System.Random(1));
+                scope.RegisterInstance(new LevelRewardConfig(rewards));
+                scope.RegisterInstance<IWallet>(Wallet);
+                scope.RegisterInstance<ISettings>(new FakeSettings());
+                scope.RegisterInstance<IConfigService>(new FakeConfig(new ChestOpeningConfig(openingSeconds)));
+                scope.Register<RoundRequestHandler>(Lifetime.Scoped);
+                scope.RegisterLevelScreen();
+            });
+
+            var started = _scope.Resolve<ISubscriber<VisualCommandStarted>>();
+            started.Subscribe(message => Messages.Add($"Started {message.Command.GetType().Name}"));
+            var finished = _scope.Resolve<ISubscriber<VisualCommandFinished>>();
+            finished.Subscribe(message => Messages.Add($"{message.Outcome} {message.Command.GetType().Name}"));
+
+            var host = new Host(new Factory(_scope), new LevelSceneArgs(level, 4, homeAfterWin),
+                result => Result = result);
+            host.LaunchTree(_cancellation.Token);
+
+            await UniTask.WaitUntil(() =>
+            {
+                View = Object.FindAnyObjectByType<LevelView>();
+                return View != null && View.Chests != null;
+            });
+            await UniTask.DelayFrame(2);
+        }
+
+        public async UniTask StopAsync()
+        {
+            _cancellation.Cancel();
+            _scope?.Dispose();
+            _scene?.Dispose();
+            Time.timeScale = 1f;
+            await UniTask.WaitUntil(() => Object.FindAnyObjectByType<SceneRootView>() == null);
+        }
+
+        public void Tap(int chest) => ExecuteEvents.Execute(View.Chests[chest].gameObject,
+            new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
+
+        public bool IsIn(int chest, string animatorState) =>
+            View.Chests[chest].Animator.GetCurrentAnimatorStateInfo(0).IsName(animatorState);
+
+        public float Progress(int chest) =>
+            View.Chests[chest].Animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+
+        private sealed class Host : RootController
+        {
+            private readonly LevelSceneArgs _args;
+            private readonly Action<LevelResult> _completed;
+
+            public Host(IControllerFactory factory, LevelSceneArgs args, Action<LevelResult> completed) : base(factory)
+            {
+                _args = args;
+                _completed = completed;
+            }
+
+            protected override void OnStart()
+            {
+                base.OnStart();
+                RunAsync().Forget();
+            }
+
+            private async UniTask RunAsync()
+            {
+                _completed(await ExecuteAndWaitResultAsync<LevelSceneController, LevelSceneArgs, LevelResult>(_args,
+                    CancellationToken));
+            }
+        }
+
+        /// <summary>The same as the factory of App, which no test assembly can reference.</summary>
+        private sealed class Factory : IControllerFactory, IInjectParameter
+        {
+            private readonly IObjectResolver _resolver;
+
+            public Factory(IObjectResolver resolver)
+            {
+                _resolver = resolver;
+            }
+
+            public IController Create<T>() where T : class, IController =>
+                (IController)InjectorCache.GetOrBuild(typeof(T))
+                    .CreateInstance(_resolver, new IInjectParameter[] { this });
+
+            public bool Match(Type parameterType, string parameterName) => parameterType == typeof(IControllerFactory);
+
+            public object GetValue(IObjectResolver resolver) => this;
+        }
+
+        internal sealed class FakeWallet : IWallet
+        {
+            private readonly Dictionary<string, long> _balances = new();
+
+            public int Adds { get; private set; }
+
+            public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
+
+            public long GetBalance(string currencyId) => _balances.GetValueOrDefault(currencyId);
+
+            public void Add(string currencyId, long amount)
+            {
+                Adds++;
+                _balances[currencyId] = GetBalance(currencyId) + amount;
+            }
+
+            public bool TrySpend(string currencyId, long amount) => throw new NotSupportedException();
+        }
+
+        private sealed class FakeSettings : ISettings
+        {
+            public bool IsEnabled(SettingId id) => true;
+
+            public void SetEnabled(SettingId id, bool enabled)
+            {
+            }
+        }
+
+        private sealed class FakeConfig : IConfigService
+        {
+            private readonly ChestOpeningConfig _opening;
+
+            public FakeConfig(ChestOpeningConfig opening)
+            {
+                _opening = opening;
+            }
+
+            public UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class =>
+                UniTask.FromResult((TModel)(object)_opening);
+        }
+    }
+}

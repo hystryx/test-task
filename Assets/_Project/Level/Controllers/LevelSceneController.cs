@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
+using TreasureHunt.Wallet;
 using UnityEngine;
 
 namespace TreasureHunt.Level
@@ -30,29 +31,27 @@ namespace TreasureHunt.Level
     }
 
     /// <summary>
-    /// Placeholder round screen: a tap opens at once, chests stay in a plain grid.
-    /// Completes with Lost on Retry and with Won on Continue or Home.
+    /// The round screen: sets up the view and runs its controllers.
+    /// Completes with Lost on Retry, Won on Continue or Home, Left on leaving through settings.
     /// </summary>
     public sealed class LevelSceneController : ControllerWithResultBase<LevelSceneArgs, LevelResult>
     {
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundModel _model;
-        private readonly RoundRequestHandler _handler;
-        private readonly VisualCommandRunner _runner;
-        private LevelView _view;
-        private bool _finished;
+        private readonly IWallet _wallet;
+        private readonly RoundScreen _screen;
         private bool _settingsOpen;
 
         public LevelSceneController(IControllerFactory controllerFactory, IResourceService resources,
-            SceneRootView scene, RoundModel model, RoundRequestHandler handler, VisualCommandRunner runner)
+            SceneRootView scene, RoundModel model, IWallet wallet, RoundScreen screen)
             : base(controllerFactory)
         {
             _resources = resources;
             _scene = scene;
             _model = model;
-            _handler = handler;
-            _runner = runner;
+            _wallet = wallet;
+            _screen = screen;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
@@ -60,7 +59,7 @@ namespace TreasureHunt.Level
             var screen = await _resources.InstantiateAsync<LevelView>(LevelAssets.Screen, _scene.ScreenRoot,
                 cancellationToken);
             AddDisposable(screen);
-            _view = screen.Value;
+            var view = screen.Value;
 
             var chests = new ChestView[Args.Level.Chests];
             for (var i = 0; i < chests.Length; i++)
@@ -69,72 +68,30 @@ namespace TreasureHunt.Level
                     cancellationToken);
                 AddDisposable(chest);
                 chests[i] = chest.Value;
-                chests[i].transform.localPosition = GridPosition(i, chests.Length);
-                var index = i;
-                chests[i].Clicked += () => OnChestClicked(index);
             }
 
-            _view.Chests = chests;
-            _view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
-            ShowAttempts();
-            _view.Hud.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
-            Execute<SafeAreaController, SafeAreaView>(_view.SafeArea);
-            Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(_view.Hud.Counters));
+            view.Chests = chests;
+            view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
+            view.Hud.AttemptsText.text = UpdateAttemptsController.Format(_model.Current.AttemptsLeft);
+            view.Hud.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
+
+            _screen.View = view;
+            _screen.HomeAfterWin = Args.HomeAfterWin;
+            _screen.Keep = AddDisposable;
+            _screen.Finish = Complete;
+            _screen.FitSafeArea = Execute<SafeAreaController, SafeAreaView>;
+            foreach (var counter in view.Hud.Counters.Counters)
+                _screen.ShownBalances[counter.CurrencyId] = _wallet.GetBalance(counter.CurrencyId);
+
+            Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
+            Execute<CurrencyCountersController, CurrencyCountersArgs>(
+                new CurrencyCountersArgs(view.Hud.Counters, _screen.CounterUpdates));
+            Execute<ChestLayoutController, LevelView>(view);
+            Execute<VisualPlaybackController>();
+            Execute<LevelInputController, LevelView>(view);
         }
 
         protected override void OnStop() => Time.timeScale = 1f;
-
-        private static Vector3 GridPosition(int index, int count)
-        {
-            const int columns = 3;
-            const float step = 1.7f;
-            var rows = (count + columns - 1) / columns;
-            var x = (index % columns - (columns - 1) / 2f) * step;
-            var y = ((rows - 1) / 2f - index / columns) * step;
-            return new Vector3(x, y, 0f);
-        }
-
-        private void OnChestClicked(int index)
-        {
-            var chain = _handler.Handle(new OpenChestRequest(index));
-            if (chain.Commands.Count == 0) return;
-
-            _runner.Play(chain);
-            ShowAttempts();
-            var opened = _model.Current.Chests[index] == ChestState.Winning
-                ? ChestAnimation.Winning
-                : ChestAnimation.Opened;
-            _view.Chests[index].Animator.Play(opened);
-
-            if (_model.Current.Phase != RoundPhase.Playing && !_finished)
-            {
-                _finished = true;
-                ShowResultAsync(CancellationToken).Forget();
-            }
-        }
-
-        private void ShowAttempts() => _view.Hud.AttemptsText.text = $"Attempts: {_model.Current.AttemptsLeft}";
-
-        private async UniTaskVoid ShowResultAsync(CancellationToken cancellationToken)
-        {
-            if (_model.Current.Phase == RoundPhase.Won)
-            {
-                var popup = await _resources.InstantiateAsync<WinPopupView>(LevelAssets.WinPopup, _scene.PopupRoot,
-                    cancellationToken);
-                AddDisposable(popup);
-                popup.Value.ButtonText.text = Args.HomeAfterWin ? "Home" : "Continue";
-                popup.Value.Clicked += () => Complete(LevelResult.Won);
-                Execute<SafeAreaController, SafeAreaView>(popup.Value.SafeArea);
-            }
-            else
-            {
-                var popup = await _resources.InstantiateAsync<LossPopupView>(LevelAssets.LossPopup, _scene.PopupRoot,
-                    cancellationToken);
-                AddDisposable(popup);
-                popup.Value.RetryClicked += () => Complete(LevelResult.Lost);
-                Execute<SafeAreaController, SafeAreaView>(popup.Value.SafeArea);
-            }
-        }
 
         private async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
         {

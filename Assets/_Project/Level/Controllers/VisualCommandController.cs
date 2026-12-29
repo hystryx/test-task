@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
@@ -6,14 +7,17 @@ namespace TreasureHunt.Level
 {
     public readonly struct VisualCommandArgs<TCommand> where TCommand : IRoundCommand
     {
-        public VisualCommandArgs(TCommand command, VisualStates states)
+        public VisualCommandArgs(TCommand command, VisualStates states, Action started = null)
         {
             Command = command;
             States = states;
+            Started = started;
         }
 
         public TCommand Command { get; }
         public VisualStates States { get; }
+        /// <summary>Called when the command turns out to be actual and starts to play.</summary>
+        public Action Started { get; }
     }
 
     /// <summary>Shows one logic command. IsActual is checked when it starts, not when it is queued.</summary>
@@ -40,6 +44,7 @@ namespace TreasureHunt.Level
                 return;
             }
 
+            Args.Started?.Invoke();
             await PlayAsync(cancellationToken);
             Complete(VisualOutcome.Completed);
         }

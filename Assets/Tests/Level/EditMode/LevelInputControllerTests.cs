@@ -31,6 +31,7 @@ namespace TreasureHunt.Level.Tests
         private readonly List<GameObject> _objects = new();
         private readonly List<Played> _played = new();
         private RecordingWallet _wallet;
+        private string _rewardCurrency;
         private RoundModel _model;
         private LevelView _view;
         private IObjectResolver _resolver;
@@ -38,7 +39,11 @@ namespace TreasureHunt.Level.Tests
         private Host _host;
 
         [SetUp]
-        public void SetUp() => Start(2);
+        public void SetUp()
+        {
+            _rewardCurrency = "gems";
+            Start(2);
+        }
 
         [TearDown]
         public void TearDown() => Stop();
@@ -72,6 +77,21 @@ namespace TreasureHunt.Level.Tests
                 typeof(FinishRoundCommand));
             AssertState(_model.Current, 1, RoundPhase.Won, ChestState.Closed, ChestState.Closed, ChestState.Winning);
             AssertRewards(played, ("gems", 1));
+        }
+
+        [TestCase("coins")]
+        [TestCase("gems")]
+        public void WinningChest_HoldsExactlyWhatTheWalletGets(string currencyId)
+        {
+            Stop();
+            _rewardCurrency = currencyId;
+            Start(2);
+
+            var played = Open(Winner);
+
+            var content = ((OpenChestCommand)played[0].Command).Content.Value;
+            Assert.AreEqual(currencyId, content.Currency.Id);
+            AssertRewards(played, (content.Currency.Id, content.Amount));
         }
 
         [Test]
@@ -203,7 +223,7 @@ namespace TreasureHunt.Level.Tests
             builder.RegisterInstance(model);
             builder.RegisterInstance(level);
             builder.RegisterInstance(Config<LevelRewardConfig>(
-                "{\"_rewards\":[{\"CurrencyId\":\"gems\",\"MinAmount\":1,\"MaxAmount\":3}]}"));
+                "{\"_rewards\":[{\"CurrencyId\":\"" + _rewardCurrency + "\",\"MinAmount\":1,\"MaxAmount\":3}]}"));
             builder.RegisterInstance<IWallet>(_wallet);
             builder.RegisterInstance<IConfigService>(new NoOpeningTime());
             builder.RegisterInstance(map);

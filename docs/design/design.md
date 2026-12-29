@@ -229,19 +229,19 @@ sequenceDiagram
 - A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
 - The next chest can start opening while the visuals of the previous one are still playing.
 - `OpeningSeconds` of 0 or less opens the chest at once.
-- `RoundModel` makes one `Random` from the seed. It picks the winning chest and rolls every reward, so the same level, seed and order of chests give the same round.
+- `RoundModel` makes one `Random` from the seed. It picks the winning chest and rolls the reward, so the same level, seed and order of chests give the same round.
 
 ### Chains
 
 | Outcome | Commands |
 | --- | --- |
-| Miss | `OpenChest`, `SpendAttempt`, `GrantReward` (chest) |
+| Miss | `OpenChest`, `SpendAttempt` |
 | Miss on the last attempt | the same, then `FinishRound(Lost)` |
-| Win | `OpenChest`, `SpendAttempt`, `GrantReward` (chest), `GrantReward` (level), `FinishRound(Won)` |
+| Win | `OpenChest` (with the reward), `SpendAttempt`, `GrantReward`, `FinishRound(Won)` |
 | The tap does not fit the state | none |
 
 - `RoundState` is immutable. A command takes one state and returns the next, so every snapshot stays valid.
-- `GrantRewardCommand` does not change the state. The input controller rolls the reward at that moment, adds it to the wallet and puts it into the command, so the visuals know what to show.
+- `GrantRewardCommand` does not change the state. The input controller rolls the reward when the winning chest opens, adds it to the wallet and puts it into `OpenChest` and `GrantReward`, so the visuals know what the chest holds.
 - The wallet gets the reward before the animation. Closing the app during the flight does not lose it.
 
 ## 5. Visual commands
@@ -403,7 +403,7 @@ A particle effect is played by `EffectService`. Its handle goes to the controlle
 
 - **Home**: counters, settings, the current level, Start game.
 - **Round**: counters, settings, the level number, remaining attempts, chests.
-- **Win**: what was received in the last chest, then Continue or Home, depending on the level.
+- **Win**: what the winning chest held, drawn in the chest art, then Continue or Home, depending on the level.
 - **Loss**: Retry.
 - **Settings**: three toggles and Leave to Home. On Home the leave button is hidden.
 

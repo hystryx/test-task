@@ -8,6 +8,10 @@ Mini-game where the player opens chests to find the winning one.
 The part of the game where a round is played.
 _Avoid_: Core, gameplay
 
+**LevelData**:
+The numbered setup of one round: its chests, attempts, opening time and rewards.
+_Avoid_: Level (for the setup), stage
+
 **Meta**:
 The part of the game outside a round.
 _Avoid_: Menu, lobby

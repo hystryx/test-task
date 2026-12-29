@@ -2,6 +2,7 @@
   "name": "TreasureHunt.Common.Tests",
   "rootNamespace": "TreasureHunt.Common.Tests",
   "references": [
+    "Superb.SafeArea",
     "UniTask",
     "VContainer",
     "Playtika.Controllers",

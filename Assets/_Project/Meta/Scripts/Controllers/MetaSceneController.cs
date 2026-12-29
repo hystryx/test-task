@@ -54,7 +54,6 @@ namespace TreasureHunt.Meta
             view.ComingSoon.SetActive(!Args.HasLevel);
             view.StartButton.Subscribe(Start).AddDisposables(this);
             view.SettingsButton.Subscribe(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
-            Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters, true));
         }
 

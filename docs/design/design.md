@@ -20,7 +20,7 @@ flowchart TD
   App --> Services
   Level["Level: state, controllers, view"] --> Common
   Meta["Meta: Home"] --> Common
-  Common["Common: currencies, counters, settings, safe area"] --> Services
+  Common["Common: currencies, counters, settings"] --> Services
   Level --> Services
   Meta --> Services
   Services["Services: ResourceLoading, Config, Wallet"]
@@ -342,11 +342,8 @@ classDiagram
     +Animator Animator
     +Transform RewardOrigin
   }
-  class SafeAreaController {
-    fits Root to Screen.safeArea
-  }
-  class SafeAreaView {
-    +RectTransform Root
+  class SafeAreaRoot {
+    keeps its rect inside Screen.safeArea
   }
   class ChestLayoutController {
     fits the chest grid into ChestArea once
@@ -357,11 +354,10 @@ classDiagram
   }
   LevelSceneController --> LevelInputController
   LevelSceneController --> VisualPlaybackController
-  LevelSceneController --> SafeAreaController
   LevelSceneController --> ChestLayoutController
   LevelInputController --> LevelView
   ChestLayoutController --> LevelView
-  SafeAreaController --> SafeAreaView
+  LevelView --> SafeAreaRoot : on its SafeArea object
   LevelView --> ChestView
   LevelSceneController --> RoundResultPopupController : when the round is over
   class EffectService {
@@ -420,7 +416,7 @@ A particle effect is played by `EffectService`. Its handle goes to the controlle
 
 - iOS and Android, portrait only.
 - `CanvasScaler`: Scale With Screen Size, reference 1080×1920. It matches width on screens narrower than 9:16 and height on wider ones, such as tablets.
-- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaController` fits it once, when its screen starts.
+- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaRoot` (package `com.superb.safearea`, on the `SafeArea` object of every screen and popup) keeps it so every frame. Outside iOS it leaves at least 34 dp at the top and bottom.
 - `ChestArea` is the free space between the top panel and the bottom edge of the safe area. The chest grid is fitted into it once, when the round starts: of all column counts the one with the largest chests wins, and chest size has an upper limit so that tablets do not get giant chests.
 - Buttons are at least 48 dp (Android) or 44 pt (iOS).
 - Check on: 9:16, 9:19.5 with a notch, 9:21, 3:4 tablet; with 3 and with 12 chests.

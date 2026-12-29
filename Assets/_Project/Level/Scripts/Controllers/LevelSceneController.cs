@@ -87,7 +87,6 @@ namespace TreasureHunt.Level
                 _screen.ShownBalances[counter.Currency] = _wallet.GetBalance(counter.Currency);
             }
 
-            Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(
                 new CurrencyCountersArgs(view.Hud.Counters, false));
             Execute<ChestLayoutController, LevelView>(view);

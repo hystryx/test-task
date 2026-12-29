@@ -304,10 +304,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 1153680488659523924}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 55e31c2493fa1324fa186be41c636b94, type: 3}
+  m_Script: {fileID: 11500000, guid: fddf0f2738500b143b76f69931ec4c0c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.SafeAreaView
-  _root: {fileID: 1736080099251712794}
+  m_EditorClassIdentifier: Superb.SafeArea::Superb.Core.Utilities.SafeAreaRoot
+  _adjustEdges: 15
+  _keepClearOfBanner: 0
+  _drawGizmos: 1
 --- !u!1 &1838780631117908130
 GameObject:
   m_ObjectHideFlags: 0
@@ -612,7 +614,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: deacd56c24ba0d24abde56075369d3d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.LossPopupView
-  _safeArea: {fileID: 8363359890977172333}
   _retryButton: {fileID: 398288194273051317}
 --- !u!1 &7100000000000000200
 GameObject:

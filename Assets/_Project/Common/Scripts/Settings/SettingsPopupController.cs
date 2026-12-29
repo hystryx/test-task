@@ -51,7 +51,6 @@ namespace TreasureHunt.Common
                 _scene.PopupRoot, ct).AddDisposables(this);
             var view = popup.Value;
 
-            Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             view.HomeButton.gameObject.SetActive(Args.CanLeave);
             foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
             {

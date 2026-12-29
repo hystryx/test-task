@@ -5,7 +5,6 @@ namespace TreasureHunt.Common
 {
     public sealed class SettingsPopupView : MonoBehaviour
     {
-        [SerializeField] private SafeAreaView _safeArea;
         [SerializeField] private CanvasGroup _group;
         [SerializeField] private RectTransform _panel;
         [SerializeField] private Button _closeButton;
@@ -14,7 +13,6 @@ namespace TreasureHunt.Common
         [SerializeField] private Toggle _music;
         [SerializeField] private Toggle _haptics;
 
-        public SafeAreaView SafeArea => _safeArea;
         public CanvasGroup Group => _group;
         public RectTransform Panel => _panel;
         public Button CloseButton => _closeButton;

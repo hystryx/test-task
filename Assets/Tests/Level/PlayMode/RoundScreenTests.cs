@@ -128,6 +128,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Assert.AreEqual("Attempts: 1", _round.View.Hud.AttemptsText.text);
             Assert.AreEqual("10", coins.Amount.text);
             Assert.AreEqual(0, _round.Scene.RewardRoot.childCount, "The flying icon is gone");
+            // A popup still loading when the scene closes would be created outside of any canvas.
+            await Find<WinPopupView>();
         });
 
         [UnityTest]

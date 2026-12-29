@@ -34,6 +34,8 @@ namespace TreasureHunt.Common.Tests.PlayMode
         {
             _settings = new FakeSettings();
             _scene = new GameObject("Scene", typeof(RectTransform), typeof(Canvas));
+            // The safe area needs a canvas on the screen.
+            _scene.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             _cancellation = new CancellationTokenSource();
         }
 
@@ -178,9 +180,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
             }
 
             public IController Create<T>() where T : class, IController =>
-                typeof(T) == typeof(SafeAreaController)
-                    ? new SafeAreaController(this)
-                    : new SettingsPopupController(this, new Resources(KeepInstance), _scene, _settings,
+                new SettingsPopupController(this, new Resources(KeepInstance), _scene, _settings,
                         Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
         }
 

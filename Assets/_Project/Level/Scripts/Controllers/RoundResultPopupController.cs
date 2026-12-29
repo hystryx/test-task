@@ -41,7 +41,6 @@ namespace TreasureHunt.Level
                     piece.enabled = picture != null;
                 }
                 popup.Value.Button.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
-                Execute<SafeAreaController, SafeAreaView>(popup.Value.SafeArea);
                 result = LevelResult.Won;
             }
             else
@@ -49,7 +48,6 @@ namespace TreasureHunt.Level
                 var popup = await _resources.InstantiateAsync<LossPopupView>(LossPopup, _scene.PopupRoot, ct)
                     .AddDisposables(this);
                 popup.Value.RetryButton.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
-                Execute<SafeAreaController, SafeAreaView>(popup.Value.SafeArea);
                 result = LevelResult.Lost;
             }
 

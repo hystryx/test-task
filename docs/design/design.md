@@ -53,6 +53,7 @@ classDiagram
   }
   class LevelDatabase {
     +int Count
+    +LoadAsync(CancellationToken) UniTask
     +Get(int index) LevelData
   }
   class ILevelSource {
@@ -123,7 +124,7 @@ The level index is saved through `ILevelProgressStorage` on every change.
 classDiagram
   direction TB
   class LevelInputController {
-    -OpenChestAsync(int chestIndex) UniTask
+    ~OpenChestAsync(int chest) UniTask
   }
   class ChestOpeningController {
     args int ChestIndex
@@ -182,8 +183,15 @@ classDiagram
     <<interface>>
     +Apply(RoundState) RoundState
   }
+  class OpenChestCommand {
+    +int ChestIndex
+    +Reward? Content
+  }
   class GrantRewardCommand {
     +Reward Reward
+  }
+  class RoundScreen {
+    +Channel~CommandChain~ Chains
   }
   LevelSceneController --> RoundModel : creates the state from LevelData and the seed, starts it
   LevelInputController --> ChestOpeningController : 1 awaits
@@ -191,7 +199,8 @@ classDiagram
   LevelInputController --> IWallet : adds the rewards
   IWallet ..> Currency
   LevelInputController --> LevelRewardConfig
-  LevelInputController --> VisualPlaybackController : 3 hands the chain over
+  LevelInputController --> RoundScreen : 3 writes the chain
+  VisualPlaybackController --> RoundScreen : reads the chains
   ChestOpeningController --> ChestOpeningConfig
   RoundModel --> RoundState
   RoundState --> ChestState
@@ -212,6 +221,7 @@ sequenceDiagram
   actor Player
   participant Input as LevelInputController
   participant Opening as ChestOpeningController
+  participant Wallet as IWallet
   participant Model as RoundModel
   participant Playback as VisualPlaybackController
   Player->>Input: taps chest 1
@@ -220,9 +230,12 @@ sequenceDiagram
   Input-xOpening: cancel, chest 1 closes
   Input->>Opening: run for chest 2, wait
   Opening-->>Input: the animation has finished
+  opt chest 2 is the winning one
+    Input->>Wallet: Add(reward)
+  end
   Input->>Model: Apply(commands)
   Model-->>Input: CommandChain
-  Input->>Playback: CommandChain
+  Input->>Playback: CommandChain, through the channel of RoundScreen
 ```
 
 - `OpenChestAsync` cancels, waits, then builds the commands and applies them. `ChestOpeningController` only animates.
@@ -325,7 +338,7 @@ Each controller has the name of its command. When the end of the round has been 
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
 - `LevelInputController` writes each applied chain to the channel of the round screen. `VisualPlaybackController` reads it, runs the visual controllers and publishes the messages. The commands know nothing about MessagePipe.
 - A skipped command publishes only `VisualCommandFinishedMessage`.
-- Gameplay does not depend on the messages. Sound and haptics subscribe to them.
+- Gameplay does not depend on the messages. Sound and haptics are to subscribe to them; nothing does yet.
 - The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
 
 ## 6. View
@@ -342,6 +355,7 @@ classDiagram
     +Button Button
     +Animator Animator
     +Transform RewardOrigin
+    +SpriteRenderer[] Contents
   }
   class SafeAreaController {
     fits Root to Screen.safeArea

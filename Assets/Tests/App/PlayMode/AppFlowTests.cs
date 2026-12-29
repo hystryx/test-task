@@ -1,4 +1,8 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using TreasureHunt.Common;
 using TreasureHunt.Level;
@@ -7,10 +11,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace TreasureHunt.App.Tests
 {
-    /// <summary>Runs the whole tree from the bootstrap scene. Relies on the first chest winning (mock rules).</summary>
+    /// <summary>Runs the whole tree from the bootstrap scene. The winning chest is read from the running round.</summary>
     public sealed class AppFlowTests
     {
         private const float TimeoutSeconds = 30f;
@@ -28,14 +33,15 @@ namespace TreasureHunt.App.Tests
             yield return WaitForNone<SettingsPopupView>();
             Find<HomeView>().StartButton.onClick.Invoke();
 
-            yield return Open(1);
+            yield return Lose();
             yield return WaitFor<LossPopupView>();
             Find<LossPopupView>().RetryButton.onClick.Invoke();
             yield return WaitForNone<LossPopupView>();
 
             for (var level = 1; level <= 5; level++)
             {
-                yield return Open(0);
+                yield return WaitForChests();
+                yield return Open(Round().Current.WinningChest);
                 Assert.AreEqual($"Level {level}", Find<LevelView>().Hud.LevelText.text);
                 yield return WaitFor<WinPopupView>();
                 var popup = Find<WinPopupView>();
@@ -57,6 +63,66 @@ namespace TreasureHunt.App.Tests
             yield return WaitFor<HomeView>();
             Assert.AreEqual(1f, Time.timeScale);
             Assert.AreEqual("Level 6", Find<HomeView>().LevelText.text);
+        }
+
+        private static IEnumerator Lose()
+        {
+            yield return WaitForChests();
+            var round = Round();
+            while (round.Current.Phase == RoundPhase.Playing)
+            {
+                var state = round.Current;
+                var chest = Enumerable.Range(0, state.Chests.Count)
+                    .First(i => i != state.WinningChest && state.Chests[i] == ChestState.Closed);
+                yield return Open(chest);
+
+                var deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+                while (round.Current.Chests[chest] == ChestState.Closed)
+                {
+                    Assert.Less(Time.realtimeSinceStartup, deadline, $"Chest {chest} stays closed");
+                    yield return null;
+                }
+            }
+
+            Assert.AreEqual(RoundPhase.Lost, round.Current.Phase);
+        }
+
+        /// <summary>
+        /// The model of the running round: the one the controller tree holds. Containers are not searched,
+        /// so it does not matter which controller keeps it.
+        /// </summary>
+        private static RoundModel Round()
+        {
+            var entryPoint = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+                .First(behaviour => behaviour.GetType().Name == "EntryPoint");
+            var queue = new Queue<object>();
+            var seen = new HashSet<object>();
+            queue.Enqueue(Fields(entryPoint).First(value => value?.GetType().Name == "RootController"));
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                if (current is RoundModel model) return model;
+                // Not IEnumerable: in the editor a controller enumerates its children instead of its fields.
+                foreach (var value in current is ICollection items ? items.Cast<object>() : Fields(current))
+                {
+                    if (value == null || value is string || value is Object || value is Delegate
+                        || value.GetType().Namespace?.StartsWith("VContainer") == true) continue;
+                    if (seen.Add(value)) queue.Enqueue(value);
+                }
+            }
+
+            Assert.Fail("No round model in the controller tree");
+            return null;
+        }
+
+        private static IEnumerable<object> Fields(object target)
+        {
+            for (var type = target.GetType(); type != null; type = type.BaseType)
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                                           | BindingFlags.DeclaredOnly;
+                foreach (var field in type.GetFields(flags)) yield return field.GetValue(target);
+            }
         }
 
         private static IEnumerator Open(int chest)

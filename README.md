@@ -60,7 +60,7 @@ The start goes through a chain:
 Modules:
 
 - `Level` and `Meta` are separate asmdefs and know nothing about each other. `App`, which lies outside the asmdefs, connects them.
-- `Common` holds what both need: currency counters, settings, safe area.
+- `Common` holds what both need: currency counters, settings.
 - `Services` are closed asmdefs: resource loading, configs, wallet. They know nothing about the game; the part that gets extended is in the project.
 
 A scene is just a set of roots, everything else is loaded as prefabs. Scenes, prefabs and configs go through one `IResourceService` with Addressables inside. A loaded resource comes back as a disposable and is attached to the controller that loaded it.
@@ -121,7 +121,7 @@ flowchart TD
   App --> Services
   Level["Level: state, controllers, view"] --> Common
   Meta["Meta: Home"] --> Common
-  Common["Common: currencies, counters, settings, safe area"] --> Services
+  Common["Common: currencies, counters, settings"] --> Services
   Level --> Services
   Meta --> Services
   Services["Services: ResourceLoading, Config, Wallet"]
@@ -395,11 +395,8 @@ classDiagram
     +Transform RewardOrigin
     +SpriteRenderer[] Contents
   }
-  class SafeAreaController {
-    fits Root to Screen.safeArea
-  }
-  class SafeAreaView {
-    +RectTransform Root
+  class SafeAreaRoot {
+    keeps its rect inside Screen.safeArea
   }
   class ChestLayoutController {
     fits the chest grid into ChestArea once
@@ -410,11 +407,10 @@ classDiagram
   }
   LevelSceneController --> LevelInputController
   LevelSceneController --> VisualPlaybackController
-  LevelSceneController --> SafeAreaController
   LevelSceneController --> ChestLayoutController
   LevelInputController --> LevelView
   ChestLayoutController --> LevelView
-  SafeAreaController --> SafeAreaView
+  LevelView --> SafeAreaRoot : on its SafeArea object
   LevelView --> ChestView
   LevelSceneController --> RoundResultPopupController : when the round is over
   class EffectService {

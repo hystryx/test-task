@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -125,27 +126,26 @@ namespace TreasureHunt.Wallet.Tests
 
         private IWallet Create(params (string Id, long Amount)[] defaults)
         {
-            var balances = new Dictionary<string, long>();
-            foreach (var (id, amount) in defaults)
-            {
-                balances[id] = amount;
-            }
-            var wallet = new Wallet(new FakeConfigs(new DefaultBalances(balances)), _storage, _published);
+            var entries = string.Join(",",
+                defaults.Select(entry => $"{{\"_currencyId\":\"{entry.Id}\",\"_amount\":{entry.Amount}}}"));
+            var config = ScriptableObject.CreateInstance<DefaultBalancesConfig>();
+            JsonUtility.FromJsonOverwrite($"{{\"_balances\":[{entries}]}}", config);
+            var wallet = new Wallet(new FakeConfigs(config), _storage, _published);
             wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
             return wallet;
         }
 
         private sealed class FakeConfigs : IConfigService
         {
-            private readonly object _model;
+            private readonly DefaultBalancesConfig _config;
 
-            public FakeConfigs(object model)
+            public FakeConfigs(DefaultBalancesConfig config)
             {
-                _model = model;
+                _config = config;
             }
 
-            public UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class =>
-                UniTask.FromResult((TModel)_model);
+            public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
+                UniTask.FromResult((TConfig)(ScriptableObject)_config);
         }
 
         private sealed class FakeStorage : IWalletStorage

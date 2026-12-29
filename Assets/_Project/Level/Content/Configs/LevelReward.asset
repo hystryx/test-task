@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9ee56aa289f44ec8b4620e86a75601cf, type: 3}
   m_Name: LevelReward
-  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.LevelRewardAsset
+  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.LevelRewardConfig
   _rewards:
   - CurrencyId: coins
     MinAmount: 50

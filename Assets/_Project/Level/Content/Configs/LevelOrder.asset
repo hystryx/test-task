@@ -11,5 +11,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f38f788b81964fbc8d022b69ffbfd6a3, type: 3}
   m_Name: LevelOrder
-  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.LevelOrderAsset
+  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.LevelOrderConfig
   _homeFromLevel: 5

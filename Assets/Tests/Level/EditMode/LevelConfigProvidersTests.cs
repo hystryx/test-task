@@ -1,20 +1,37 @@
-using System.Linq;
-using System.Threading;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using System.Linq;
+using System.Threading;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
+using TreasureHunt.ResourceLoading;
+using UnityEngine;
+using VContainer;
 
 namespace TreasureHunt.Level.Tests
 {
+    /// <summary>Loads the real assets by the paths the installer binds.</summary>
     public sealed class LevelConfigProvidersTests
     {
-        private readonly AssetDatabaseResourceService _resources = new();
+        private IObjectResolver _resolver;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var builder = new ContainerBuilder();
+            new ConfigInstaller().Install(builder);
+            new LevelConfigsInstaller().Install(builder);
+            builder.RegisterInstance<IResourceService>(new AssetDatabaseResourceService());
+            _resolver = builder.Build();
+        }
+
+        [TearDown]
+        public void TearDown() => _resolver.Dispose();
 
         [Test]
         public void ChestOpening_HasPositiveTime()
         {
-            var config = Load(new ChestOpeningConfigProvider(_resources), ChestOpeningConfig.ConfigKey);
+            var config = Load<ChestOpeningConfig>();
 
             Assert.Greater(config.OpeningSeconds, 0f);
         }
@@ -22,7 +39,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void LevelOrder_LeadsHomeFromLevelFive()
         {
-            var config = Load(new LevelOrderConfigProvider(_resources), LevelOrderConfig.ConfigKey);
+            var config = Load<LevelOrderConfig>();
 
             Assert.AreEqual(5, config.HomeFromLevel);
         }
@@ -30,7 +47,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void LevelReward_HasCoinsAndGemsWithValidRanges()
         {
-            var config = Load(new LevelRewardConfigProvider(_resources), LevelRewardConfig.ConfigKey);
+            var config = Load<LevelRewardConfig>();
 
             CollectionAssert.IsSupersetOf(config.Rewards.Select(reward => reward.CurrencyId), CurrencyIds.All);
             foreach (var reward in config.Rewards)
@@ -43,7 +60,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void RewardFlight_HasItsValues()
         {
-            var config = Load(new RewardFlightConfigProvider(_resources), RewardFlightConfig.ConfigKey);
+            var config = Load<RewardFlightConfig>();
 
             Assert.AreEqual(0.6f, config.Seconds);
             Assert.AreEqual(1.5f, config.Arc);
@@ -53,7 +70,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void ChestReveal_HasItsTime()
         {
-            var config = Load(new ChestRevealConfigProvider(_resources), ChestRevealConfig.ConfigKey);
+            var config = Load<ChestRevealConfig>();
 
             Assert.AreEqual(0.3f, config.Seconds);
         }
@@ -61,14 +78,15 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void ChestLayout_HasItsValues()
         {
-            var config = Load(new ChestLayoutConfigProvider(_resources), ChestLayoutConfig.ConfigKey);
+            var config = Load<ChestLayoutConfig>();
 
             Assert.AreEqual(1.8f, config.CellSize.x);
             Assert.AreEqual(2f, config.CellSize.y);
             Assert.AreEqual(1.25f, config.MaxScale);
         }
 
-        private static T Load<T>(IConfigProvider<T> provider, string key) where T : class =>
-            provider.LoadAsync(key, CancellationToken.None).GetAwaiter().GetResult();
+
+        private TConfig Load<TConfig>() where TConfig : ScriptableObject => _resolver.Resolve<IConfigService>()
+            .LoadAsync<TConfig>(CancellationToken.None).GetAwaiter().GetResult();
     }
 }

@@ -4,14 +4,12 @@ namespace TreasureHunt.Config
 {
     public sealed class ConfigLoadException : Exception
     {
-        public ConfigLoadException(string key, Type modelType, Exception inner = null)
-            : base($"Cannot load config '{key}' of type {modelType.Name}", inner)
+        public ConfigLoadException(Type configType, Exception inner = null)
+            : base($"Cannot load config of type {configType.Name}", inner)
         {
-            Key = key;
-            ModelType = modelType;
+            ConfigType = configType;
         }
 
-        public string Key { get; }
-        public Type ModelType { get; }
+        public Type ConfigType { get; }
     }
 }

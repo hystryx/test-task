@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab3d85b400f5425facf38f0f8b972057, type: 3}
   m_Name: RewardFlight
-  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.RewardFlightAsset
+  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.RewardFlightConfig
   _seconds: 0.6
   _arc: 1.5
   _iconSize: 100

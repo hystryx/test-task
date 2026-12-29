@@ -7,6 +7,8 @@ namespace TreasureHunt.Config
     {
         public void Install(IContainerBuilder builder)
         {
+            builder.Register<ConfigPaths>(Lifetime.Singleton);
+            builder.Register<IConfigProvider, ScriptableConfigProvider>(Lifetime.Singleton);
             builder.Register<IConfigService, ConfigService>(Lifetime.Singleton);
         }
     }

@@ -1,19 +1,17 @@
+using UnityEngine;
+
 namespace TreasureHunt.Level
 {
     /// <summary>The flight of a reward to its counter. Arc: world units the path bends upwards.</summary>
-    public sealed class RewardFlightConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/RewardFlight")]
+    public sealed class RewardFlightConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/RewardFlight.asset";
+        [SerializeField] private float _seconds;
+        [SerializeField] private float _arc;
+        [SerializeField] private float _iconSize;
 
-        public RewardFlightConfig(float seconds, float arc, float iconSize)
-        {
-            Seconds = seconds;
-            Arc = arc;
-            IconSize = iconSize;
-        }
-
-        public float Seconds { get; }
-        public float Arc { get; }
-        public float IconSize { get; }
+        public float Seconds => _seconds;
+        public float Arc => _arc;
+        public float IconSize => _iconSize;
     }
 }

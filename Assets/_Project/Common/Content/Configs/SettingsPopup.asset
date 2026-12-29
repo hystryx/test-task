@@ -11,6 +11,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 66110be0b7d4459f852c67bede35937f, type: 3}
   m_Name: SettingsPopup
-  m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.SettingsPopupAsset
+  m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.SettingsPopupConfig
   _animationSeconds: 0.15
   _hiddenScale: 0.85

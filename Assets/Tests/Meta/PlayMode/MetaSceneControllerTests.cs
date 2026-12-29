@@ -30,6 +30,13 @@ namespace TreasureHunt.Meta.Tests
         private HomeView _view;
         private bool _keepInstances;
 
+        private static TConfig Config<TConfig>(string json) where TConfig : ScriptableObject
+        {
+            var config = ScriptableObject.CreateInstance<TConfig>();
+            JsonUtility.FromJsonOverwrite(json, config);
+            return config;
+        }
+
         [SetUp]
         public void SetUp()
         {
@@ -127,7 +134,7 @@ namespace TreasureHunt.Meta.Tests
             builder.RegisterInstance<IResourceService>(new PrefabResources { KeepInstances = _keepInstances });
             builder.RegisterInstance<IWallet>(new EmptyWallet());
             builder.RegisterInstance<ISettings>(new DefaultSettings());
-            builder.RegisterInstance(new SettingsPopupConfig(0.15f, 0.85f));
+            builder.RegisterInstance(Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
             _resolver = builder.Build();
 
             _stop = new CancellationTokenSource();

@@ -1,17 +1,15 @@
+using UnityEngine;
+
 namespace TreasureHunt.Common
 {
     /// <summary>How the settings popup appears and disappears.</summary>
-    public sealed class SettingsPopupConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/SettingsPopup")]
+    public sealed class SettingsPopupConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Common/Content/Configs/SettingsPopup.asset";
+        [SerializeField] private float _animationSeconds;
+        [SerializeField] private float _hiddenScale;
 
-        public SettingsPopupConfig(float animationSeconds, float hiddenScale)
-        {
-            AnimationSeconds = animationSeconds;
-            HiddenScale = hiddenScale;
-        }
-
-        public float AnimationSeconds { get; }
-        public float HiddenScale { get; }
+        public float AnimationSeconds => _animationSeconds;
+        public float HiddenScale => _hiddenScale;
     }
 }

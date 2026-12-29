@@ -1,3 +1,4 @@
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,15 +71,15 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 scope.RegisterInstance(level);
                 scope.RegisterInstance(Model);
                 scope.RegisterInstance(new System.Random(1));
-                scope.RegisterInstance(new LevelRewardConfig(rewards));
+                scope.RegisterInstance(Config<LevelRewardConfig>("{\"_rewards\":[{\"CurrencyId\":\"coins\",\"MinAmount\":10,\"MaxAmount\":10}]}"));
                 scope.RegisterInstance<IWallet>(Wallet);
                 scope.RegisterInstance<ISettings>(new FakeSettings());
-                scope.RegisterInstance<IConfigService>(new FakeConfig(new ChestOpeningConfig(openingSeconds)));
+                scope.RegisterInstance<IConfigService>(new FakeConfig(Opening(openingSeconds)));
                 scope.Register<RoundRequestHandler>(Lifetime.Scoped);
-                scope.RegisterInstance(new RewardFlightConfig(0.6f, 1.5f, 100f));
-                scope.RegisterInstance(new ChestRevealConfig(0.3f));
-                scope.RegisterInstance(new ChestLayoutConfig(new Vector2(1.8f, 2f), MaxChestScale));
-                scope.RegisterInstance(new SettingsPopupConfig(0.15f, 0.85f));
+                scope.RegisterInstance(Config<RewardFlightConfig>("{\"_seconds\":0.6,\"_arc\":1.5,\"_iconSize\":100}"));
+                scope.RegisterInstance(Config<ChestRevealConfig>("{\"_seconds\":0.3}"));
+                scope.RegisterInstance(Config<ChestLayoutConfig>("{\"_cellSize\":{\"x\":1.8,\"y\":2},\"_maxScale\":1.25}"));
+                scope.RegisterInstance(Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
                 new LevelScreenInstaller().Install(scope);
             });
 
@@ -201,6 +202,21 @@ namespace TreasureHunt.Level.Tests.PlayMode
             }
         }
 
+        private static TConfig Config<TConfig>(string json) where TConfig : ScriptableObject
+        {
+            var config = ScriptableObject.CreateInstance<TConfig>();
+            JsonUtility.FromJsonOverwrite(json, config);
+            return config;
+        }
+
+        private static ChestOpeningConfig Opening(float seconds)
+        {
+            var config = ScriptableObject.CreateInstance<ChestOpeningConfig>();
+            JsonUtility.FromJsonOverwrite($"{{\"_openingSeconds\":{seconds.ToString(CultureInfo.InvariantCulture)}}}",
+                config);
+            return config;
+        }
+
         private sealed class FakeConfig : IConfigService
         {
             private readonly ChestOpeningConfig _opening;
@@ -210,8 +226,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 _opening = opening;
             }
 
-            public UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class =>
-                UniTask.FromResult((TModel)(object)_opening);
+            public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
+                UniTask.FromResult((TConfig)(ScriptableObject)_opening);
         }
     }
 }

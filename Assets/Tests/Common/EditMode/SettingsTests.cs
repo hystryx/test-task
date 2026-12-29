@@ -106,14 +106,19 @@ namespace TreasureHunt.Common.Tests
 
         private Settings Create(bool defaultsOn = true)
         {
-            var defaults = new Dictionary<SettingId, bool>();
-            foreach (SettingId id in Enum.GetValues(typeof(SettingId)))
-            {
-                defaults[id] = defaultsOn;
-            }
+            var value = defaultsOn ? "true" : "false";
+            var defaults = Config<DefaultSettingsConfig>(
+                $"{{\"_sound\":{value},\"_music\":{value},\"_haptics\":{value}}}");
 
-            return new Settings(new PlayerPrefsSettingsStorage(_key), new DefaultSettingsConfig(defaults),
+            return new Settings(new PlayerPrefsSettingsStorage(_key), defaults,
                 _resolver.Resolve<IPublisher<SettingChangedMessage>>());
+        }
+
+        private static TConfig Config<TConfig>(string json) where TConfig : ScriptableObject
+        {
+            var config = ScriptableObject.CreateInstance<TConfig>();
+            JsonUtility.FromJsonOverwrite(json, config);
+            return config;
         }
     }
 }

@@ -1,15 +1,13 @@
+using UnityEngine;
+
 namespace TreasureHunt.Level
 {
-    public sealed class ChestOpeningConfig
+    /// <summary>0 or less opens the chest at once.</summary>
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/ChestOpening")]
+    public sealed class ChestOpeningConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/ChestOpening.asset";
+        [SerializeField] private float _openingSeconds;
 
-        public ChestOpeningConfig(float openingSeconds)
-        {
-            OpeningSeconds = openingSeconds;
-        }
-
-        /// <summary>0 or less opens the chest at once.</summary>
-        public float OpeningSeconds { get; }
+        public float OpeningSeconds => _openingSeconds;
     }
 }

@@ -3,17 +3,13 @@ using UnityEngine;
 namespace TreasureHunt.Level
 {
     /// <summary>CellSize: world size a chest of scale 1 takes, with the gap. MaxScale: so that tablets do not get giant chests.</summary>
-    public sealed class ChestLayoutConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/ChestLayout")]
+    public sealed class ChestLayoutConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/ChestLayout.asset";
+        [SerializeField] private Vector2 _cellSize;
+        [SerializeField] private float _maxScale;
 
-        public ChestLayoutConfig(Vector2 cellSize, float maxScale)
-        {
-            CellSize = cellSize;
-            MaxScale = maxScale;
-        }
-
-        public Vector2 CellSize { get; }
-        public float MaxScale { get; }
+        public Vector2 CellSize => _cellSize;
+        public float MaxScale => _maxScale;
     }
 }

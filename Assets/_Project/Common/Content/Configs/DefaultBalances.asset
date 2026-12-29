@@ -11,9 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b74983053b9d47d1bd791761eb5a49f8, type: 3}
   m_Name: DefaultBalances
-  m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.DefaultBalancesAsset
+  m_EditorClassIdentifier: TreasureHunt.Wallet::TreasureHunt.Wallet.DefaultBalancesConfig
   _balances:
-  - CurrencyId: coins
-    Amount: 0
-  - CurrencyId: gems
-    Amount: 0
+  - _currencyId: coins
+    _amount: 0
+  - _currencyId: gems
+    _amount: 0

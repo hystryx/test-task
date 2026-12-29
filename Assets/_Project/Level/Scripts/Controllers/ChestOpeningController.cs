@@ -31,7 +31,7 @@ namespace TreasureHunt.Level
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var config = await _config.LoadAsync<ChestOpeningConfig>(ChestOpeningConfig.ConfigKey, ct);
+            var config = await _config.LoadAsync<ChestOpeningConfig>(ct);
             if (config.OpeningSeconds <= 0f)
             {
                 Complete(default);

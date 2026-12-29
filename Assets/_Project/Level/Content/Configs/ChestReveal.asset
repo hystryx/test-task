@@ -11,5 +11,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b9f0d99434a946d3b2f70d2c1efaaaf6, type: 3}
   m_Name: ChestReveal
-  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.ChestRevealAsset
+  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.ChestRevealConfig
   _seconds: 0.3

@@ -20,7 +20,7 @@ namespace TreasureHunt.Common
             _saved = new Dictionary<SettingId, bool>(storage.Load());
         }
 
-        public bool IsEnabled(SettingId id) => _saved.TryGetValue(id, out var enabled) ? enabled : _defaults.Values[id];
+        public bool IsEnabled(SettingId id) => _saved.TryGetValue(id, out var enabled) ? enabled : _defaults.IsEnabled(id);
 
         public void SetEnabled(SettingId id, bool enabled)
         {

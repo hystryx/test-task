@@ -1,17 +1,20 @@
-using System.Collections.Generic;
+using UnityEngine;
 
 namespace TreasureHunt.Common
 {
     /// <summary>Toggle values for what is missing in the save.</summary>
-    public sealed class DefaultSettingsConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/DefaultSettings")]
+    public sealed class DefaultSettingsConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Common/Content/Configs/DefaultSettings.asset";
+        [SerializeField] private bool _sound;
+        [SerializeField] private bool _music;
+        [SerializeField] private bool _haptics;
 
-        public DefaultSettingsConfig(IReadOnlyDictionary<SettingId, bool> values)
+        public bool IsEnabled(SettingId id) => id switch
         {
-            Values = values;
-        }
-
-        public IReadOnlyDictionary<SettingId, bool> Values { get; }
+            SettingId.Sound => _sound,
+            SettingId.Music => _music,
+            _ => _haptics
+        };
     }
 }

@@ -11,6 +11,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cde4dbefa95439c8ac40816e0ca5d26, type: 3}
   m_Name: ChestLayout
-  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.ChestLayoutAsset
+  m_EditorClassIdentifier: TreasureHunt.Level::TreasureHunt.Level.ChestLayoutConfig
   _cellSize: {x: 1.8, y: 2}
   _maxScale: 1.25

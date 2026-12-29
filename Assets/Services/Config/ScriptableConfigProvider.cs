@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TreasureHunt.ResourceLoading;
@@ -6,30 +7,56 @@ using UnityEngine;
 
 namespace TreasureHunt.Config
 {
-    public abstract class ScriptableConfigProvider<TAsset, TModel> : IConfigProvider<TModel>
-        where TAsset : ScriptableObject
-        where TModel : class
+    /// <summary>
+    /// Loads the asset bound to the config type. The config is the asset itself, so it stays loaded until the
+    /// provider is disposed with its scope.
+    /// </summary>
+    internal sealed class ScriptableConfigProvider : IConfigProvider, IDisposable
     {
         private readonly IResourceService _resources;
+        private readonly ConfigPaths _paths;
+        private readonly Dictionary<Type, IDisposable> _loaded = new();
 
-        protected ScriptableConfigProvider(IResourceService resources)
+        public ScriptableConfigProvider(IResourceService resources, ConfigPaths paths)
         {
             _resources = resources;
+            _paths = paths;
         }
 
-        public async UniTask<TModel> LoadAsync(string key, CancellationToken ct)
+        public async UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject
         {
-            try
+            if (!_loaded.TryGetValue(typeof(TConfig), out var loaded))
             {
-                using var asset = await _resources.LoadAssetAsync<TAsset>(key, ct);
-                return Map(asset.Value);
+                if (!_paths.TryGet(typeof(TConfig), out var path))
+                {
+                    throw new ConfigLoadException(typeof(TConfig),
+                        new InvalidOperationException("No path is bound to the type"));
+                }
+
+                var asset = await _resources.LoadAssetAsync<TConfig>(path, ct);
+                // Another load of the same type may have finished while this one was running.
+                if (_loaded.TryGetValue(typeof(TConfig), out loaded))
+                {
+                    asset.Dispose();
+                }
+                else
+                {
+                    loaded = asset;
+                    _loaded.Add(typeof(TConfig), loaded);
+                }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                throw new ConfigLoadException(key, typeof(TModel), exception);
-            }
+
+            return ((IResource<TConfig>)loaded).Value;
         }
 
-        protected abstract TModel Map(TAsset asset);
+        public void Dispose()
+        {
+            foreach (var asset in _loaded.Values)
+            {
+                asset.Dispose();
+            }
+
+            _loaded.Clear();
+        }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 using VContainer;
 
 namespace TreasureHunt.Config
@@ -8,31 +9,29 @@ namespace TreasureHunt.Config
     internal sealed class ConfigService : IConfigService
     {
         private readonly IObjectResolver _resolver;
+        private readonly IConfigProvider _provider;
 
-        public ConfigService(IObjectResolver resolver)
+        public ConfigService(IObjectResolver resolver, IConfigProvider provider)
         {
             _resolver = resolver;
+            _provider = provider;
         }
 
-        public async UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class
+        public async UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject
         {
-            if (!_resolver.TryResolve<IConfigProvider<TModel>>(out var provider))
-            {
-                throw new ConfigLoadException(key, typeof(TModel),
-                    new InvalidOperationException("No provider is registered"));
-            }
-
-            TModel model;
+            TConfig config;
             try
             {
-                model = await provider.LoadAsync(key, ct);
+                config = _resolver.TryResolve<IConfigProvider<TConfig>>(out var own)
+                    ? await own.LoadAsync(ct)
+                    : await _provider.LoadAsync<TConfig>(ct);
             }
             catch (Exception exception) when (exception is not (OperationCanceledException or ConfigLoadException))
             {
-                throw new ConfigLoadException(key, typeof(TModel), exception);
+                throw new ConfigLoadException(typeof(TConfig), exception);
             }
 
-            return model ?? throw new ConfigLoadException(key, typeof(TModel));
+            return config != null ? config : throw new ConfigLoadException(typeof(TConfig));
         }
     }
 }

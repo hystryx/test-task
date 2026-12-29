@@ -1,3 +1,5 @@
+using UnityEngine;
+using Random = System.Random;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -134,7 +136,7 @@ namespace TreasureHunt.Level.Tests
             {
                 new RewardDefinition("coins", 5, 10), new RewardDefinition("gems", 2, 3)
             });
-            var levelReward = new LevelRewardConfig(new[] { new RewardDefinition("gems", 1, 3) });
+            var levelReward = Config<LevelRewardConfig>("{\"_rewards\":[{\"CurrencyId\":\"gems\",\"MinAmount\":1,\"MaxAmount\":3}]}");
             _wallet = new RecordingWallet();
             _model = new RoundModel(new RoundState(new ChestState[3], attempts, Winner, RoundPhase.Playing));
             _handler = new RoundRequestHandler(_model, _wallet, level, levelReward, random ?? new FixedRandom(0, 0));
@@ -200,6 +202,13 @@ namespace TreasureHunt.Level.Tests
             public void Add(string currencyId, long amount) => Added.Add((currencyId, amount));
 
             public bool TrySpend(string currencyId, long amount) => false;
+        }
+
+        private static TConfig Config<TConfig>(string json) where TConfig : ScriptableObject
+        {
+            var config = ScriptableObject.CreateInstance<TConfig>();
+            JsonUtility.FromJsonOverwrite(json, config);
+            return config;
         }
     }
 }

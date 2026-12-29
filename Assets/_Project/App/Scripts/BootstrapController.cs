@@ -25,15 +25,14 @@ namespace TreasureHunt.App
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var opening = await _configs.LoadAsync<ChestOpeningConfig>(ChestOpeningConfig.ConfigKey,
-                ct);
-            var order = await _configs.LoadAsync<LevelOrderConfig>(LevelOrderConfig.ConfigKey, ct);
-            var reward = await _configs.LoadAsync<LevelRewardConfig>(LevelRewardConfig.ConfigKey, ct);
-            var flight = await _configs.LoadAsync<RewardFlightConfig>(RewardFlightConfig.ConfigKey, ct);
-            var reveal = await _configs.LoadAsync<ChestRevealConfig>(ChestRevealConfig.ConfigKey, ct);
-            var layout = await _configs.LoadAsync<ChestLayoutConfig>(ChestLayoutConfig.ConfigKey, ct);
-            var popup = await _configs.LoadAsync<SettingsPopupConfig>(SettingsPopupConfig.ConfigKey, ct);
-            var settings = await _configs.LoadAsync<DefaultSettingsConfig>(DefaultSettingsConfig.ConfigKey, ct);
+            var opening = await _configs.LoadAsync<ChestOpeningConfig>(ct);
+            var order = await _configs.LoadAsync<LevelOrderConfig>(ct);
+            var reward = await _configs.LoadAsync<LevelRewardConfig>(ct);
+            var flight = await _configs.LoadAsync<RewardFlightConfig>(ct);
+            var reveal = await _configs.LoadAsync<ChestRevealConfig>(ct);
+            var layout = await _configs.LoadAsync<ChestLayoutConfig>(ct);
+            var popup = await _configs.LoadAsync<SettingsPopupConfig>(ct);
+            var settings = await _configs.LoadAsync<DefaultSettingsConfig>(ct);
             var levels = await _levelSource.LoadAsync(ct);
 
             var scope = _resolver.CreateScope(builder =>

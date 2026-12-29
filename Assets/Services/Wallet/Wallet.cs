@@ -27,10 +27,10 @@ namespace TreasureHunt.Wallet
         public async UniTask InitializeAsync(CancellationToken ct)
         {
             var saved = await _storage.LoadAsync(ct);
-            var defaults = await _configs.LoadAsync<DefaultBalances>(DefaultBalances.ConfigKey, ct);
-            foreach (var pair in defaults.Balances)
+            var defaults = await _configs.LoadAsync<DefaultBalancesConfig>(ct);
+            foreach (var entry in defaults.Balances)
             {
-                _balances[pair.Key] = pair.Value;
+                _balances[entry.CurrencyId] = entry.Amount;
             }
             foreach (var pair in saved)
             {

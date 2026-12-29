@@ -457,6 +457,32 @@ classDiagram
 
 All of them are loaded at bootstrap, so a round never waits for a config.
 
+```mermaid
+classDiagram
+  direction TB
+  class IConfigService {
+    <<interface>>
+    +LoadAsync~TConfig~(CancellationToken) UniTask~TConfig~
+  }
+  class IConfigProvider {
+    <<interface>>
+    +LoadAsync~TConfig~(CancellationToken) UniTask~TConfig~
+  }
+  class ConfigPaths {
+    +Bind(type, path)
+  }
+  IConfigService <|.. ConfigService
+  ConfigService --> IConfigProvider
+  IConfigProvider <|.. ScriptableConfigProvider
+  ScriptableConfigProvider --> ConfigPaths
+  ScriptableConfigProvider --> IResourceService
+```
+
+- A config is one class: the ScriptableObject itself, `...Config`, with private serialized fields and getters.
+- The installer of the module binds each type to its asset with `BindConfig<TConfig>(path)`.
+- `IConfigProvider` is the source of all configs. An `IConfigProvider<TConfig>` registration replaces it for one type.
+- The config is the loaded asset, so the provider keeps it until its scope is disposed.
+
 ## 10. Packages to add
 
 - `com.unity.ugui`: UI and TextMeshPro, not in the manifest yet.

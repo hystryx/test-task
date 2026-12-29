@@ -1,15 +1,13 @@
+using UnityEngine;
+
 namespace TreasureHunt.Level
 {
     /// <summary>How long the next visual waits after a chest is revealed.</summary>
-    public sealed class ChestRevealConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/ChestReveal")]
+    public sealed class ChestRevealConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/ChestReveal.asset";
+        [SerializeField] private float _seconds;
 
-        public ChestRevealConfig(float seconds)
-        {
-            Seconds = seconds;
-        }
-
-        public float Seconds { get; }
+        public float Seconds => _seconds;
     }
 }

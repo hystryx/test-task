@@ -8,12 +8,12 @@ namespace TreasureHunt.Level
     {
         public void Install(IContainerBuilder builder)
         {
-            builder.Register<IConfigProvider<ChestOpeningConfig>, ChestOpeningConfigProvider>(Lifetime.Singleton);
-            builder.Register<IConfigProvider<LevelOrderConfig>, LevelOrderConfigProvider>(Lifetime.Singleton);
-            builder.Register<IConfigProvider<LevelRewardConfig>, LevelRewardConfigProvider>(Lifetime.Singleton);
-            builder.Register<IConfigProvider<RewardFlightConfig>, RewardFlightConfigProvider>(Lifetime.Singleton);
-            builder.Register<IConfigProvider<ChestRevealConfig>, ChestRevealConfigProvider>(Lifetime.Singleton);
-            builder.Register<IConfigProvider<ChestLayoutConfig>, ChestLayoutConfigProvider>(Lifetime.Singleton);
+            builder.BindConfig<ChestOpeningConfig>("Assets/_Project/Level/Content/Configs/ChestOpening.asset");
+            builder.BindConfig<LevelOrderConfig>("Assets/_Project/Level/Content/Configs/LevelOrder.asset");
+            builder.BindConfig<LevelRewardConfig>("Assets/_Project/Level/Content/Configs/LevelReward.asset");
+            builder.BindConfig<RewardFlightConfig>("Assets/_Project/Level/Content/Configs/RewardFlight.asset");
+            builder.BindConfig<ChestRevealConfig>("Assets/_Project/Level/Content/Configs/ChestReveal.asset");
+            builder.BindConfig<ChestLayoutConfig>("Assets/_Project/Level/Content/Configs/ChestLayout.asset");
         }
     }
 }

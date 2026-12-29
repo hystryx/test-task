@@ -1,15 +1,13 @@
+using UnityEngine;
+
 namespace TreasureHunt.Level
 {
-    public sealed class LevelOrderConfig
+    /// <summary>A win on this level number or above leads to Home.</summary>
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/LevelOrder")]
+    public sealed class LevelOrderConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/LevelOrder.asset";
+        [SerializeField] private int _homeFromLevel;
 
-        public LevelOrderConfig(int homeFromLevel)
-        {
-            HomeFromLevel = homeFromLevel;
-        }
-
-        /// <summary>A win on this level number or above leads to Home.</summary>
-        public int HomeFromLevel { get; }
+        public int HomeFromLevel => _homeFromLevel;
     }
 }

@@ -21,6 +21,13 @@ namespace TreasureHunt.Common.Tests.PlayMode
         private Host _host;
         private CancellationTokenSource _cancellation;
 
+        private static TConfig Config<TConfig>(string json) where TConfig : ScriptableObject
+        {
+            var config = ScriptableObject.CreateInstance<TConfig>();
+            JsonUtility.FromJsonOverwrite(json, config);
+            return config;
+        }
+
         [SetUp]
         public void SetUp()
         {
@@ -173,7 +180,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
                 typeof(T) == typeof(SafeAreaController)
                     ? new SafeAreaController(this)
                     : new SettingsPopupController(this, new Resources(KeepInstance), _scene, _settings,
-                        new SettingsPopupConfig(0.15f, 0.85f));
+                        Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
         }
 
         private sealed class Resources : IResourceService

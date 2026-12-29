@@ -1,17 +1,28 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 
 namespace TreasureHunt.Level
 {
     /// <summary>Given on a win: one definition is rolled.</summary>
-    public sealed class LevelRewardConfig
+    [CreateAssetMenu(menuName = "Treasure Hunt/Configs/LevelReward")]
+    public sealed class LevelRewardConfig : ScriptableObject
     {
-        public const string ConfigKey = "Assets/_Project/Level/Content/Configs/LevelReward.asset";
+        [SerializeField] private Entry[] _rewards;
 
-        public LevelRewardConfig(IReadOnlyList<RewardDefinition> rewards)
+        private RewardDefinition[] _definitions;
+
+        public IReadOnlyList<RewardDefinition> Rewards => _definitions ??= _rewards
+            .Select(entry => new RewardDefinition(entry.CurrencyId, entry.MinAmount, entry.MaxAmount))
+            .ToArray();
+
+        [Serializable]
+        private struct Entry
         {
-            Rewards = rewards;
+            public string CurrencyId;
+            public long MinAmount;
+            public long MaxAmount;
         }
-
-        public IReadOnlyList<RewardDefinition> Rewards { get; }
     }
 }

@@ -534,12 +534,7 @@ classDiagram
 - `IConfigProvider` is the source of all configs. Another registration replaces it.
 - The config is the loaded asset, so the provider keeps it until its scope is disposed.
 
-## 10. Packages to add
-
-- `com.unity.ugui`: UI and TextMeshPro, not in the manifest yet.
-- `MessagePipe` and `MessagePipe.VContainer`.
-
-## 11. Trade-offs
+## 10. Trade-offs
 
 - **The opening is a controller, not a state.** Cancelling needs no rollback and there are fewer commands. In return, T and cancellation cannot be tested in the pure logic module; they are tested on the controllers.
 - **The animation decides when a chest is open.** What the player sees and what the game counts never differ. In return, the round depends on the view reporting the end of the animation.

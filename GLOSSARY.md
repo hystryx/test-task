@@ -9,7 +9,7 @@ The part of the game where a round is played.
 _Avoid_: Core, gameplay
 
 **LevelData**:
-The numbered setup of one round: its chests, attempts, opening time and rewards.
+The numbered setup of one round: its chests, attempts and chest rewards.
 _Avoid_: Level (for the setup), stage
 
 **Meta**:
@@ -25,5 +25,5 @@ A kind of value the player collects, such as Coins or Gems.
 _Avoid_: Reward type, resource
 
 **Reward**:
-An amount of one **Currency** given to the player for winning a round.
+An amount of one **Currency** given to the player for opening a chest or winning a round.
 _Avoid_: Prize, loot

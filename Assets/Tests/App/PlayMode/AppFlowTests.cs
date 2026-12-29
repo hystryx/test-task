@@ -29,6 +29,8 @@ namespace TreasureHunt.App.Tests
         private string _walletSave;
         private string _settingsSave;
         private int? _levelSave;
+        /// <summary>Sum of the rewards the win popups have shown, by currency name.</summary>
+        private readonly Dictionary<string, long> _shown = new();
 
         /// <summary>Keeps the player's saves and starts the run as a fresh install.</summary>
         [SetUp]
@@ -40,6 +42,7 @@ namespace TreasureHunt.App.Tests
             PlayerPrefs.DeleteKey(PlayerPrefsWalletStorage.DefaultKey);
             PlayerPrefs.DeleteKey(SettingsKey);
             PlayerPrefs.DeleteKey(LevelKey);
+            _shown.Clear();
         }
 
         [TearDown]
@@ -76,6 +79,7 @@ namespace TreasureHunt.App.Tests
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
 
             yield return WaitFor<HomeView>();
+            var initial = Balances().Select(long.Parse).ToArray();
             Find<HomeView>().SettingsButton.onClick.Invoke();
             yield return WaitFor<SettingsPopupView>();
             Assert.IsFalse(Find<SettingsPopupView>().HomeButton.gameObject.activeSelf);
@@ -119,7 +123,9 @@ namespace TreasureHunt.App.Tests
 
             yield return ToggleSound();
             var balances = Balances();
-            CollectionAssert.DoesNotContain(balances, "0");
+            var expected = Find<HomeView>().Counters.Counters.Select((counter, i) =>
+                (initial[i] + _shown.GetValueOrDefault(counter.Currency.Name)).ToString()).ToArray();
+            CollectionAssert.AreEqual(expected, balances, "The wallet holds what the popups have shown");
 
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
             yield return AssertComingSoon();
@@ -132,7 +138,113 @@ namespace TreasureHunt.App.Tests
             yield return WaitForNone<SettingsPopupView>();
         }
 
-        private static IEnumerator Win(int level, string button)
+        [UnityTest]
+        public IEnumerator EnteringAndLeavingTenTimes_LeaksNothing()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            yield return WaitFor<HomeView>();
+            (int operations, int subscriptions, int objects) first = default;
+            for (var i = 0; i < 10; i++)
+            {
+                Find<HomeView>().StartButton.onClick.Invoke();
+                yield return WaitForChests();
+                // Leaving in the middle of an opening, every second time.
+                if (i % 2 == 0)
+                {
+                    yield return Open(0);
+                }
+                Find<LevelView>().Hud.SettingsButton.onClick.Invoke();
+                yield return WaitFor<SettingsPopupView>();
+                Find<SettingsPopupView>().HomeButton.onClick.Invoke();
+                yield return WaitFor<HomeView>();
+                yield return new WaitForSecondsRealtime(0.5f);
+
+                AssertOneModuleScene();
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.IsNull(Find<LevelView>());
+                Assert.IsNull(Find<ChestView>());
+                Assert.IsNull(Find<SettingsPopupView>());
+                var now = (Operations(), BalanceSubscriptions(), Resources.FindObjectsOfTypeAll<RectTransform>().Length);
+                if (i == 0)
+                {
+                    first = now;
+                }
+                Assert.AreEqual(first, now, $"Loaded assets, subscriptions or views grow, pass {i + 1}");
+            }
+        }
+
+        private static int Operations()
+        {
+            var manager = UnityEngine.AddressableAssets.Addressables.ResourceManager;
+            var field = manager.GetType().GetField("m_AssetOperationCache",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            return ((ICollection)field!.GetValue(manager)).Count;
+        }
+
+        private static int BalanceSubscriptions()
+        {
+            var core = Reachable(value => value.GetType().Name.StartsWith("MessageBrokerCore")
+                && value.GetType().GetGenericArguments()[0] == typeof(BalanceChangedMessage));
+            var handlers = Fields(core).First(value => value?.GetType().Name.StartsWith("FreeList") == true);
+            return Fields(handlers).OfType<Array>().First().Cast<object>().Count(value => value != null);
+        }
+
+        /// <summary>Pictures of Home and of its settings at the sizes of the design, in Logs/QA.</summary>
+        [UnityTest]
+        public IEnumerator PicturesOfHome()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
+            yield return WaitFor<HomeView>();
+            var camera = Find<HomeView>().GetComponentInParent<Canvas>().rootCanvas.worldCamera;
+            var safeArea = Type.GetType("Superb.Core.Utilities.SafeArea, Superb.SafeArea")!.GetField("SystemOverride",
+                BindingFlags.Static | BindingFlags.NonPublic)!;
+            var sizes = new[]
+            {
+                ("9x16", 1080, 1920, 0, 0), ("notch", 1170, 2532, 141, 102), ("9x21", 1080, 2520, 0, 0),
+                ("3x4", 1536, 2048, 0, 0)
+            };
+            try
+            {
+                foreach (var (name, width, height, top, bottom) in sizes)
+                {
+                    var share = (float)Screen.height / height;
+                    safeArea.SetValue(null, (Rect?)new Rect(0f, bottom * share, Screen.width,
+                        Screen.height - (top + bottom) * share));
+                    var target = new RenderTexture(width, height, 24);
+                    camera.targetTexture = target;
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    Picture(camera, target, $"{name}-home");
+                    Find<HomeView>().SettingsButton.onClick.Invoke();
+                    yield return WaitFor<SettingsPopupView>();
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    Picture(camera, target, $"{name}-home-settings");
+                    Find<SettingsPopupView>().CloseButton.onClick.Invoke();
+                    yield return WaitForNone<SettingsPopupView>();
+                    camera.targetTexture = null;
+                    target.Release();
+                }
+            }
+            finally
+            {
+                safeArea.SetValue(null, null);
+                camera.targetTexture = null;
+            }
+        }
+
+        private static void Picture(Camera camera, RenderTexture target, string name)
+        {
+            camera.Render();
+            var previous = RenderTexture.active;
+            RenderTexture.active = target;
+            var picture = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = previous;
+            System.IO.Directory.CreateDirectory("Logs/QA");
+            System.IO.File.WriteAllBytes($"Logs/QA/{name}.png", picture.EncodeToPNG());
+            Object.Destroy(picture);
+        }
+
+        private IEnumerator Win(int level, string button)
         {
             yield return WaitForChests();
             yield return Open(Round().Current.WinningChest);
@@ -142,6 +254,8 @@ namespace TreasureHunt.App.Tests
             yield return WaitFor<WinPopupView>();
             AssertOneModuleScene();
             var popup = Find<WinPopupView>();
+            var reward = popup.RewardText.text.Substring(1).Split(' ');
+            _shown[reward[1]] = _shown.GetValueOrDefault(reward[1]) + long.Parse(reward[0]);
             Assert.AreEqual(button, popup.ButtonText.text);
             popup.Button.onClick.Invoke();
             yield return WaitForNone<WinPopupView>();
@@ -204,7 +318,9 @@ namespace TreasureHunt.App.Tests
         /// The model of the running round: the one the controller tree holds. Containers are not searched,
         /// so it does not matter which controller keeps it.
         /// </summary>
-        private static RoundModel Round()
+        private static RoundModel Round() => (RoundModel)Reachable(value => value is RoundModel);
+
+        private static object Reachable(Func<object, bool> wanted)
         {
             var entryPoint = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
                 .First(behaviour => behaviour.GetType().Name == "EntryPoint");
@@ -214,9 +330,9 @@ namespace TreasureHunt.App.Tests
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
-                if (current is RoundModel model)
+                if (wanted(current))
                 {
-                    return model;
+                    return current;
                 }
                 // Not IEnumerable: in the editor a controller enumerates its children instead of its fields.
                 foreach (var value in current is ICollection items ? items.Cast<object>() : Fields(current))
@@ -233,7 +349,7 @@ namespace TreasureHunt.App.Tests
                 }
             }
 
-            Assert.Fail("No round model in the controller tree");
+            Assert.Fail("Not found in the controller tree");
             return null;
         }
 

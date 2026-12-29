@@ -3,7 +3,6 @@ using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
-using ZLinq;
 
 namespace TreasureHunt.Level
 {
@@ -34,7 +33,13 @@ namespace TreasureHunt.Level
                 var popup = await _resources.InstantiateAsync<WinPopupView>(WinPopup, _scene.PopupRoot, ct)
                     .AddDisposables(this);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
-                popup.Value.RewardText.text = Describe();
+                popup.Value.RewardText.text = $"+{_screen.Won.Amount} {_screen.Won.Currency.Name}";
+                var picture = _screen.Counter(_screen.Won.Currency)?.Icon.sprite;
+                foreach (var piece in popup.Value.Loot)
+                {
+                    piece.sprite = picture;
+                    piece.enabled = picture != null;
+                }
                 popup.Value.Button.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
                 Execute<SafeAreaController, SafeAreaView>(popup.Value.SafeArea);
                 result = LevelResult.Won;
@@ -51,12 +56,5 @@ namespace TreasureHunt.Level
             await pressed.Task.AttachExternalCancellation(ct);
             Complete(result);
         }
-
-        /// <summary>One line per currency of what the last chest gave.</summary>
-        private string Describe() => string.Join("\n", _screen.LastRewards
-            .AsValueEnumerable()
-            .GroupBy(reward => reward.Currency)
-            .Select(group => $"+{group.AsValueEnumerable().Sum(reward => reward.Amount)} {group.Key.Name}")
-            .ToArray());
     }
 }

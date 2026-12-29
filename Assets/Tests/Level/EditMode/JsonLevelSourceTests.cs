@@ -12,8 +12,7 @@ namespace TreasureHunt.Level.Tests
         public void LoadAsync_ParsesLevelsFileAndReleasesIt()
         {
             var resources = new FakeResources(
-                "{\"levels\":[{\"chests\":3,\"attempts\":2," +
-                "\"chestRewards\":[{\"currencyId\":\"coins\",\"min\":5,\"max\":10}]}]}");
+                "{\"levels\":[{\"chests\":3,\"attempts\":2}]}");
             var source = new JsonLevelSource(resources);
 
             var levels = source.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();

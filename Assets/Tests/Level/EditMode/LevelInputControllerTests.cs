@@ -44,13 +44,13 @@ namespace TreasureHunt.Level.Tests
         public void TearDown() => Stop();
 
         [Test]
-        public void Miss_OpensSpendsAndGrantsTheChestReward()
+        public void Miss_OpensAnEmptyChestAndSpends()
         {
             var played = Open(0);
 
-            AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand), typeof(GrantRewardCommand));
+            AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand));
             AssertState(_model.Current, 1, RoundPhase.Playing, ChestState.Opened, ChestState.Closed, ChestState.Closed);
-            AssertRewards(played, ("coins", 5));
+            AssertRewards(played);
         }
 
         [Test]
@@ -59,20 +59,19 @@ namespace TreasureHunt.Level.Tests
             Open(0);
             var played = Open(1);
 
-            AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand), typeof(GrantRewardCommand),
-                typeof(FinishRoundCommand));
+            AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand), typeof(FinishRoundCommand));
             AssertState(_model.Current, 0, RoundPhase.Lost, ChestState.Opened, ChestState.Opened, ChestState.Closed);
         }
 
         [Test]
-        public void Win_GrantsTheChestAndTheLevelReward()
+        public void Win_GrantsTheLevelReward()
         {
             var played = Open(Winner);
 
             AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand), typeof(GrantRewardCommand),
-                typeof(GrantRewardCommand), typeof(FinishRoundCommand));
+                typeof(FinishRoundCommand));
             AssertState(_model.Current, 1, RoundPhase.Won, ChestState.Closed, ChestState.Closed, ChestState.Winning);
-            AssertRewards(played, ("coins", 5), ("gems", 1));
+            AssertRewards(played, ("gems", 1));
         }
 
         [Test]
@@ -82,7 +81,7 @@ namespace TreasureHunt.Level.Tests
             var played = Open(Winner);
 
             AssertCommands(played, typeof(OpenChestCommand), typeof(SpendAttemptCommand), typeof(GrantRewardCommand),
-                typeof(GrantRewardCommand), typeof(FinishRoundCommand));
+                typeof(FinishRoundCommand));
             AssertState(_model.Current, 0, RoundPhase.Won, ChestState.Opened, ChestState.Closed, ChestState.Winning);
         }
 
@@ -126,18 +125,17 @@ namespace TreasureHunt.Level.Tests
             AssertState(played[1].States.After, 1, RoundPhase.Playing, ChestState.Closed, ChestState.Closed,
                 ChestState.Winning);
             Assert.AreSame(played[2].States.Before, played[2].States.After);
-            Assert.AreSame(played[3].States.Before, played[3].States.After);
-            Assert.AreEqual(RoundPhase.Playing, played[4].States.Before.Phase);
-            Assert.AreEqual(RoundPhase.Won, played[4].States.After.Phase);
+            Assert.AreEqual(RoundPhase.Playing, played[3].States.Before.Phase);
+            Assert.AreEqual(RoundPhase.Won, played[3].States.After.Phase);
         }
 
         [Test]
-        public void Reward_CoversTheWholeRangeAndAnyDefinition()
+        public void Reward_CoversTheWholeRange()
         {
             Stop();
             Start(2, new FixedRandom(1, 0.999999));
 
-            var played = Open(0);
+            var played = Open(Winner);
 
             AssertRewards(played, ("gems", 3));
         }
@@ -145,7 +143,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void InitialState_IsClosedWithARandomWinner()
         {
-            var state = new RoundModel(new LevelData(3, 2, Array.Empty<RewardDefinition>()), new FixedRandom(1, 0))
+            var state = new RoundModel(new LevelData(3, 2), new FixedRandom(1, 0))
                 .Current;
 
             Assert.AreEqual(1, state.WinningChest);
@@ -155,10 +153,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void SameSeedAndChests_GiveTheSameWinnerAndRewards()
         {
-            var level = new LevelData(5, 5, new[]
-            {
-                new RewardDefinition(Currency.Coins, 1, 1000), new RewardDefinition(Currency.Gems, 1, 1000)
-            });
+            var level = new LevelData(5, 5);
 
             var first = PlayEveryChest(level, 123456);
             var second = PlayEveryChest(level, 123456);
@@ -185,10 +180,7 @@ namespace TreasureHunt.Level.Tests
         /// <summary>By default the first definition with its smallest amount is rolled.</summary>
         private void Start(int attempts, Random random = null)
         {
-            var level = new LevelData(3, attempts, new[]
-            {
-                new RewardDefinition(Currency.Coins, 5, 10), new RewardDefinition(Currency.Gems, 2, 3)
-            });
+            var level = new LevelData(3, attempts);
             var state = new RoundState(new ChestState[3], attempts, Winner, RoundPhase.Playing);
             Launch(new RoundModel(state, random ?? new FixedRandom(0, 0)), level);
         }

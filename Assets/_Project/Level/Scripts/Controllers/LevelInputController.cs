@@ -9,7 +9,7 @@ using TreasureHunt.Wallet;
 namespace TreasureHunt.Level
 {
     /// <summary>
-    /// A tap starts an opening. A finished opening changes the round: the rewards go to the wallet at once, then the
+    /// A tap starts an opening. A finished opening changes the round: the reward goes to the wallet at once, then the
     /// chain goes to the visuals.
     /// </summary>
     internal sealed class LevelInputController : ControllerBase<LevelView>
@@ -17,18 +17,16 @@ namespace TreasureHunt.Level
         private readonly RoundModel _model;
         private readonly RoundScreen _screen;
         private readonly IWallet _wallet;
-        private readonly LevelData _level;
         private readonly LevelRewardConfig _levelReward;
         private Opening _opening;
 
         public LevelInputController(IControllerFactory controllerFactory, RoundModel model,
-            RoundScreen screen, IWallet wallet, LevelData level, LevelRewardConfig levelReward)
+            RoundScreen screen, IWallet wallet, LevelRewardConfig levelReward)
             : base(controllerFactory)
         {
             _model = model;
             _screen = screen;
             _wallet = wallet;
-            _level = level;
             _levelReward = levelReward;
         }
 
@@ -93,16 +91,13 @@ namespace TreasureHunt.Level
         private void Open(int chest)
         {
             var state = _model.Current;
-            var commands = new List<ICommand>
+            var won = chest == state.WinningChest;
+            // Only the winning chest holds anything.
+            Reward? content = won ? GiveReward() : null;
+            var commands = new List<ICommand> { new OpenChestCommand(chest, content), new SpendAttemptCommand() };
+            if (content.HasValue)
             {
-                new OpenChestCommand(chest),
-                new SpendAttemptCommand(),
-                Grant(_level.ChestRewards)
-            };
-
-            if (chest == state.WinningChest)
-            {
-                commands.Add(Grant(_levelReward.Rewards));
+                commands.Add(new GrantRewardCommand(content.Value));
                 commands.Add(new FinishRoundCommand(RoundPhase.Won));
             }
             else if (state.AttemptsLeft <= 1)
@@ -113,13 +108,14 @@ namespace TreasureHunt.Level
             _screen.Chains.Writer.TryWrite(_model.Apply(commands));
         }
 
-        private GrantRewardCommand Grant(IReadOnlyList<RewardDefinition> definitions)
+        private Reward GiveReward()
         {
+            var definitions = _levelReward.Rewards;
             var definition = definitions[_model.Random.Next(definitions.Count)];
             var range = definition.MaxAmount - definition.MinAmount + 1;
             var amount = definition.MinAmount + (long)(_model.Random.NextDouble() * range);
             _wallet.Add(definition.Currency, amount);
-            return new GrantRewardCommand(new Reward(definition.Currency, amount));
+            return new Reward(definition.Currency, amount);
         }
 
         private sealed class Opening : IDisposable

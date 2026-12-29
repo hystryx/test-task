@@ -17,9 +17,12 @@ namespace TreasureHunt.Level
         [SerializeField] private Animator _animator;
         [SerializeField] private Transform _rewardOrigin;
         [SerializeField] private Button _button;
+        [SerializeField] private SpriteRenderer[] _contents;
 
         public Animator Animator => _animator;
         public Transform RewardOrigin => _rewardOrigin;
         public Button Button => _button;
+        /// <summary>The pile inside the open chest: its pictures are those of the reward.</summary>
+        public SpriteRenderer[] Contents => _contents;
     }
 }

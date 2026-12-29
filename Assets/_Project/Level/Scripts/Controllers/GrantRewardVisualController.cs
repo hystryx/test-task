@@ -34,9 +34,7 @@ namespace TreasureHunt.Level
         protected override async UniTask PlayAsync(CancellationToken ct)
         {
             var reward = Command.Reward;
-            _screen.LastRewards.Add(reward);
-            var counter = _screen.View.Hud.Counters.Counters.AsValueEnumerable()
-                .FirstOrDefault(view => view.Currency.Equals(reward.Currency));
+            var counter = _screen.Counter(reward.Currency);
             // A currency without a counter has nowhere to fly.
             if (counter == null)
             {

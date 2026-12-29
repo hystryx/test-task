@@ -9,6 +9,8 @@ namespace TreasureHunt.Level
     internal sealed class OpenChestVisualController : VisualCommandController<OpenChestCommand>
     {
         internal const string WinEffect = "Level/WinEffect";
+        internal const string DustEffect = "Level/DustEffect";
+        internal const string SpidersEffect = "Level/SpidersEffect";
 
         private readonly EffectService _effects;
         private readonly SceneRootView _scene;
@@ -30,14 +32,24 @@ namespace TreasureHunt.Level
 
         protected override async UniTask PlayAsync(CancellationToken ct)
         {
-            _screen.LastRewards.Clear();
             var chest = _screen.View.Chests[Command.ChestIndex];
             var winning = States.After.Chests[Command.ChestIndex] == ChestState.Winning;
             chest.Animator.Play(winning ? ChestView.Winning : ChestView.Opened);
-            if (winning)
+            if (Command.Content.HasValue)
             {
-                await _effects.PlayAsync(WinEffect, _scene.WorldRoot, chest.transform, ct).AddDisposables(this);
+                _screen.Won = Command.Content.Value;
+                var picture = _screen.Counter(_screen.Won.Currency)?.Icon.sprite;
+                foreach (var piece in chest.Contents)
+                {
+                    piece.sprite = picture;
+                    piece.enabled = picture != null;
+                }
             }
+
+            // Something comes out of an empty chest too: spiders or dust.
+            var effect = winning ? WinEffect : UnityEngine.Random.value < 0.5f ? SpidersEffect : DustEffect;
+            await _effects.PlayAsync(effect, _scene.WorldRoot, chest.transform, ct)
+                .AddDisposables(this);
 
             await UniTask.Delay(TimeSpan.FromSeconds(_config.Seconds), cancellationToken: ct);
         }

@@ -7,7 +7,7 @@ The approved design that the implementation tickets are cut from. Terms are in [
 1. The player taps a closed chest. Its opening animation plays for T seconds.
 2. A tap on another chest cancels the opening: the first chest closes, no attempt is spent.
 3. When the animation ends, the chest counts as open and the state changes.
-4. The chest reward flies out of the chest to the counters. The winning chest adds the level reward.
+4. Only the winning chest holds a reward: the pile in it, and on the win popup, shows the rewarded currency, and the reward flies to the counters. An empty chest lets out spiders or a puff of dust.
 5. The round ends as won on the winning chest, or as lost when the attempts run out.
 
 ## 2. Modules
@@ -62,7 +62,6 @@ classDiagram
   class LevelData {
     +int Chests
     +int Attempts
-    +IReadOnlyList~RewardDefinition~ ChestRewards
   }
   class InstallerSets {
     +Global
@@ -473,7 +472,7 @@ classDiagram
 
 - While the popup is open over a round, `LevelSceneController` sets `Time.timeScale` to 0. The opening chest freezes and then continues from the same point. The popup animates on unscaled time.
 - The time scale is restored when the popup closes and when the controller stops.
-- Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent, chest rewards already received stay.
+- Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent.
 - A change is saved at once. The save holds only what the player has changed; the rest comes from `DefaultSettingsConfig`, where all toggles are on.
 
 ## 9. Configs
@@ -483,7 +482,7 @@ Addressable content is loaded by a resource id of the project, such as `Level/Ch
 
 | Config | Content | Source |
 | --- | --- | --- |
-| Levels | `LevelData`: chests, attempts, chest rewards | `levels.json`, read by `ILevelSource` into `LevelDatabase` |
+| Levels | `LevelData`: chests, attempts | `levels.json`, read by `ILevelSource` into `LevelDatabase` |
 | Chest opening | `OpeningSeconds` | ScriptableObject, `IConfigService` |
 | Level order | `HomeFromLevel` | ScriptableObject, `IConfigService` |
 | Level reward | list of reward definitions | ScriptableObject, `IConfigService` |

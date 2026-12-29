@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TreasureHunt.Wallet;
 using UnityEngine;
 
 namespace TreasureHunt.Level
@@ -61,34 +60,7 @@ namespace TreasureHunt.Level
             {
                 throw new LevelDataException(number, "attempts");
             }
-            if (level.chestRewards == null || level.chestRewards.Length == 0)
-            {
-                throw new LevelDataException(number, "chestRewards");
-            }
-
-            var rewards = new RewardDefinition[level.chestRewards.Length];
-            for (var index = 0; index < rewards.Length; index++)
-            {
-                rewards[index] = ToReward(level.chestRewards[index], number);
-            }
-            return new LevelData(level.chests, level.attempts, rewards);
-        }
-
-        private static RewardDefinition ToReward(RewardDto reward, int number)
-        {
-            if (!Currency.TryFind(reward.currencyId, out var currency))
-            {
-                throw new LevelDataException(number, "currencyId");
-            }
-            if (reward.min <= 0)
-            {
-                throw new LevelDataException(number, "min");
-            }
-            if (reward.min > reward.max)
-            {
-                throw new LevelDataException(number, "max");
-            }
-            return new RewardDefinition(currency, reward.min, reward.max);
+            return new LevelData(level.chests, level.attempts);
         }
 
         // Field names are the JSON keys.
@@ -103,15 +75,6 @@ namespace TreasureHunt.Level
         {
             public int chests = 0;
             public int attempts = 0;
-            public RewardDto[] chestRewards = null;
-        }
-
-        [Serializable]
-        private sealed class RewardDto
-        {
-            public string currencyId = null;
-            public long min = 0;
-            public long max = 0;
         }
     }
 }

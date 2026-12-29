@@ -37,7 +37,7 @@ namespace TreasureHunt.Level.Tests
         {
             public LevelData[] Levels { get; } =
             {
-                new(3, 2, Array.Empty<RewardDefinition>()), new(4, 2, Array.Empty<RewardDefinition>())
+                new(3, 2), new(4, 2)
             };
 
             public int Loads { get; private set; }

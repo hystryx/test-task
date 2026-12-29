@@ -51,8 +51,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
         private async UniTask RunAsync(float openingSeconds, int chests, int attempts, int winningChest,
             bool homeAfterWin)
         {
-            var rewards = new[] { new RewardDefinition(Currency.Coins, 10, 10) };
-            var level = new LevelData(chests, attempts, rewards);
+            var level = new LevelData(chests, attempts);
             var state = new RoundState(Enumerable.Repeat(ChestState.Closed, chests).ToArray(), attempts, winningChest,
                 RoundPhase.Playing);
             Model = new RoundModel(state, new System.Random(1));

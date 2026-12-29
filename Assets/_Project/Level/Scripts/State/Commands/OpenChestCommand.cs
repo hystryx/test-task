@@ -1,15 +1,19 @@
+using TreasureHunt.Wallet;
 using ZLinq;
 
 namespace TreasureHunt.Level
 {
     public sealed class OpenChestCommand : ICommand
     {
-        public OpenChestCommand(int chestIndex)
+        public OpenChestCommand(int chestIndex, Reward? content = null)
         {
             ChestIndex = chestIndex;
+            Content = content;
         }
 
         public int ChestIndex { get; }
+        /// <summary>Null for an empty chest.</summary>
+        public Reward? Content { get; }
 
         public RoundState Apply(RoundState state)
         {

@@ -46,8 +46,7 @@ namespace TreasureHunt.Common
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var popup = await _resources.InstantiateAsync<SettingsPopupView>(CommonAssets.SettingsPopup,
-                _scene.PopupRoot, ct);
-            AddDisposable(popup);
+                _scene.PopupRoot, ct).AddDisposables(this);
             var view = popup.Value;
 
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
@@ -56,12 +55,12 @@ namespace TreasureHunt.Common
             {
                 var toggle = view.ToggleOf(id);
                 toggle.SetIsOnWithoutNotify(_settings.IsEnabled(id));
-                AddDisposable(toggle.Listen(enabled => _settings.SetEnabled(id, enabled)));
+                toggle.Listen(enabled => _settings.SetEnabled(id, enabled)).AddDisposables(this);
             }
 
             var closing = new UniTaskCompletionSource<SettingsPopupResult>();
-            AddDisposable(view.CloseButton.Listen(() => closing.TrySetResult(SettingsPopupResult.Closed)));
-            AddDisposable(view.HomeButton.Listen(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)));
+            view.CloseButton.Listen(() => closing.TrySetResult(SettingsPopupResult.Closed)).AddDisposables(this);
+            view.HomeButton.Listen(() => closing.TrySetResult(SettingsPopupResult.LeaveToHome)).AddDisposables(this);
 
             var opening = AnimateAsync(view, 0f, 1f, ct).Preserve();
             var result = await closing.Task.AttachExternalCancellation(ct);

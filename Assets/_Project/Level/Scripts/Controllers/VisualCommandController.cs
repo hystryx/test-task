@@ -12,7 +12,7 @@ namespace TreasureHunt.Level
         Cancelled
     }
 
-    public readonly struct VisualCommandArgs<TCommand> where TCommand : IRoundCommand
+    public readonly struct VisualCommandArgs<TCommand> where TCommand : ICommand
     {
         public VisualCommandArgs(TCommand command, VisualStates states, Action started = null)
         {
@@ -30,7 +30,7 @@ namespace TreasureHunt.Level
     /// <summary>Shows one logic command. IsActual is checked when it starts, not when it is queued.</summary>
     public abstract class VisualCommandController<TCommand>
         : ControllerWithResultBase<VisualCommandArgs<TCommand>, VisualOutcome>
-        where TCommand : IRoundCommand
+        where TCommand : ICommand
     {
         protected VisualCommandController(IControllerFactory controllerFactory) : base(controllerFactory)
         {

@@ -1,9 +1,9 @@
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
+using ZLinq;
 
 namespace TreasureHunt.Level
 {
@@ -48,8 +48,10 @@ namespace TreasureHunt.Level
 
         /// <summary>One line per currency of what the last chest gave.</summary>
         private string Describe() => string.Join("\n", _screen.LastRewards
+            .AsValueEnumerable()
             .GroupBy(reward => reward.CurrencyId)
-            .Select(group => $"+{group.Sum(reward => reward.Amount)} " +
-                             char.ToUpperInvariant(group.Key[0]) + group.Key.Substring(1)));
+            .Select(group => $"+{group.AsValueEnumerable().Sum(reward => reward.Amount)} " +
+                             char.ToUpperInvariant(group.Key[0]) + group.Key.Substring(1))
+            .ToArray());
     }
 }

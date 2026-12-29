@@ -8,9 +8,9 @@ namespace TreasureHunt.Level.Tests
         public void Apply_KeepsEarlierSnapshots()
         {
             var initial = new RoundState(new[] { ChestState.Closed, ChestState.Closed }, 1, 0, RoundPhase.Playing);
-            var model = new RoundModel(initial);
+            var model = new RoundModel(initial, new System.Random(0));
 
-            var chain = model.Apply(new IRoundCommand[] { new OpenChestCommand(0), new SpendAttemptCommand() });
+            var chain = model.Apply(new ICommand[] { new OpenChestCommand(0), new SpendAttemptCommand() });
 
             Assert.AreEqual(ChestState.Closed, initial.Chests[0]);
             Assert.AreEqual(1, chain.Commands[0].After.AttemptsLeft);

@@ -17,17 +17,20 @@ namespace TreasureHunt.Level
 
     public readonly struct LevelSceneArgs
     {
-        public LevelSceneArgs(LevelData level, int levelNumber, bool homeAfterWin)
+        public LevelSceneArgs(LevelData level, int levelNumber, bool homeAfterWin, int seed)
         {
             Level = level;
             LevelNumber = levelNumber;
             HomeAfterWin = homeAfterWin;
+            Seed = seed;
         }
 
         public LevelData Level { get; }
         public int LevelNumber { get; }
         /// <summary>The win button reads Home instead of Continue.</summary>
         public bool HomeAfterWin { get; }
+        /// <summary>Of the random of this round.</summary>
+        public int Seed { get; }
     }
 
     /// <summary>
@@ -57,23 +60,21 @@ namespace TreasureHunt.Level
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var screen = await _resources.InstantiateAsync<LevelView>(LevelAssets.Screen, _scene.ScreenRoot,
-                ct);
-            AddDisposable(screen);
+                ct).AddDisposables(this);
             var view = screen.Value;
 
             var chests = new ChestView[Args.Level.Chests];
             for (var i = 0; i < chests.Length; i++)
             {
                 var chest = await _resources.InstantiateAsync<ChestView>(LevelAssets.Chest, _scene.WorldRoot,
-                    ct);
-                AddDisposable(chest);
+                    ct).AddDisposables(this);
                 chests[i] = chest.Value;
             }
 
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
             view.Hud.AttemptsText.text = UpdateAttemptsController.Format(_model.Current.AttemptsLeft);
-            AddDisposable(view.Hud.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()));
+            view.Hud.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;

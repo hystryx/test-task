@@ -20,7 +20,7 @@ namespace TreasureHunt.Level
         internal UniTask<VisualOutcome> RunAsync<TController, TCommand>(VisualCommandArgs<TCommand> args,
             CancellationToken ct)
             where TController : VisualCommandController<TCommand>
-            where TCommand : IRoundCommand =>
+            where TCommand : ICommand =>
             ExecuteAndWaitResultAsync<TController, VisualCommandArgs<TCommand>, VisualOutcome>(args,
                 ct);
     }

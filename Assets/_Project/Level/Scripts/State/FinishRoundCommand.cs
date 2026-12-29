@@ -1,6 +1,6 @@
 namespace TreasureHunt.Level
 {
-    public sealed class FinishRoundCommand : IRoundCommand
+    public sealed class FinishRoundCommand : ICommand
     {
         public FinishRoundCommand(RoundPhase result)
         {

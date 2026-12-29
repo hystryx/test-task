@@ -42,16 +42,15 @@ namespace TreasureHunt.Meta
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             var screen = await _resources.InstantiateAsync<HomeView>(MetaAssets.Home, _scene.ScreenRoot,
-                ct);
-            AddDisposable(screen);
+                ct).AddDisposables(this);
             var view = screen.Value;
 
             view.LevelText.text = $"Level {Args.LevelNumber}";
             view.LevelText.gameObject.SetActive(Args.HasLevel);
             view.StartButton.gameObject.SetActive(Args.HasLevel);
             view.ComingSoon.SetActive(!Args.HasLevel);
-            AddDisposable(view.StartButton.Listen(Start));
-            AddDisposable(view.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()));
+            view.StartButton.Listen(Start).AddDisposables(this);
+            view.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
             Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
             Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters, true));
         }

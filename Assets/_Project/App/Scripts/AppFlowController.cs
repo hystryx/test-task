@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
@@ -6,6 +6,7 @@ using TreasureHunt.Common;
 using TreasureHunt.Level;
 using TreasureHunt.Meta;
 using TreasureHunt.ResourceLoading;
+using UnityEngine;
 using VContainer;
 
 namespace TreasureHunt.App
@@ -13,14 +14,14 @@ namespace TreasureHunt.App
     /// <summary>Takes a module result and picks the next module. Modules know nothing about each other.</summary>
     internal sealed class AppFlowController : ControllerWithResultBase
     {
-        private readonly IReadOnlyList<LevelData> _levels;
+        private readonly LevelDatabase _levels;
         private readonly LevelOrderConfig _order;
         private readonly LevelProgress _progress;
         private readonly LoadingScreenView _loadingScreen;
         private readonly IObjectResolver _resolver;
         private readonly IResourceService _resources;
 
-        public AppFlowController(IControllerFactory controllerFactory, IReadOnlyList<LevelData> levels,
+        public AppFlowController(IControllerFactory controllerFactory, LevelDatabase levels,
             LevelOrderConfig order, LevelProgress progress, LoadingScreenView loadingScreen, IObjectResolver resolver,
             IResourceService resources) : base(controllerFactory)
         {
@@ -60,9 +61,16 @@ namespace TreasureHunt.App
         {
             var number = _progress.Index + 1;
             var homeAfterWin = number >= _order.HomeFromLevel || number >= _levels.Count;
-            var args = new LevelSceneArgs(_levels[_progress.Index], number, homeAfterWin);
+            // Every round has its own seed, a retry too. It is logged, so that a round can be repeated.
+            var seed = Guid.NewGuid().GetHashCode();
+            Debug.Log($"Round started: level {number}, seed {seed}");
+            var args = new LevelSceneArgs(_levels.Get(_progress.Index), number, homeAfterWin, seed);
             using var module = await ModuleScope.LoadAsync(_resources, _resolver, LevelAssets.Scene, InstallerSets.Level,
-                builder => builder.RegisterInstance(args.Level), ct);
+                builder =>
+                {
+                    builder.RegisterInstance(args);
+                    builder.RegisterInstance(args.Level);
+                }, ct);
             _loadingScreen.Root.SetActive(false);
             var result = await ExecuteAndWaitResultAsync<LevelSceneController, LevelSceneArgs, LevelResult>(args,
                 new ResolverControllerFactory(module.Resolver), ct);

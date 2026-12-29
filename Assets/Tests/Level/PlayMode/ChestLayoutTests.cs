@@ -53,6 +53,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             root.offsetMin = new Vector2(0f, bottom / scale);
             root.offsetMax = new Vector2(0f, -top / scale);
             await UniTask.DelayFrame(3);
+            _round.FitChests();
 
             var corners = new Vector3[4];
             _round.View.ChestArea.GetWorldCorners(corners);

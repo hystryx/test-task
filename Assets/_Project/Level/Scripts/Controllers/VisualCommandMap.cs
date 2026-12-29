@@ -8,13 +8,13 @@ namespace TreasureHunt.Level
     /// <summary>Which visual controller shows which logic command.</summary>
     public sealed class VisualCommandMap
     {
-        internal delegate UniTask<VisualOutcome> Launch(VisualPlaybackController host, IRoundCommand command,
+        internal delegate UniTask<VisualOutcome> Launch(VisualPlaybackController host, ICommand command,
             VisualStates states, Action started, CancellationToken ct);
 
         private readonly Dictionary<Type, Launch> _launches = new();
 
         public void Bind<TCommand, TController>()
-            where TCommand : IRoundCommand
+            where TCommand : ICommand
             where TController : VisualCommandController<TCommand>
         {
             _launches[typeof(TCommand)] = (host, command, states, started, ct) =>

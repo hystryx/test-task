@@ -11,6 +11,7 @@ namespace TreasureHunt.Level
         public const string OpeningLightEffect = "Assets/_Project/Level/Content/Prefabs/Effects/OpeningLight.prefab";
         public const string WinEffect = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
         public const string FlyingRewardEffect = "Assets/_Project/Level/Content/Prefabs/Effects/FlyingReward.prefab";
+        public const string FlyingRewardIcon = "Assets/_Project/Level/Content/Prefabs/FlyingRewardIcon.prefab";
         public const string Levels = "Assets/_Project/Level/Content/levels.json";
     }
 }

@@ -2,7 +2,7 @@ namespace TreasureHunt.Level
 {
     public struct VisualCommandStartedMessage
     {
-        public IRoundCommand Command;
+        public ICommand Command;
         public VisualStates States;
     }
 }

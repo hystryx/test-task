@@ -4,6 +4,19 @@ using UnityEngine;
 
 namespace TreasureHunt.Level
 {
+    public sealed class LevelDataException : Exception
+    {
+        public LevelDataException(int levelNumber, string field)
+            : base($"Level {levelNumber}: invalid '{field}'")
+        {
+            LevelNumber = levelNumber;
+            Field = field;
+        }
+
+        public int LevelNumber { get; }
+        public string Field { get; }
+    }
+
     /// <summary>
     /// Reads levels.json. Errors carry the level number, 0 when the file as a whole is wrong.
     /// </summary>

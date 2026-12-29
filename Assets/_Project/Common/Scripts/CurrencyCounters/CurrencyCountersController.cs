@@ -40,7 +40,7 @@ namespace TreasureHunt.Common
 
             if (Args.FollowsWallet)
             {
-                AddDisposable(_changed.Subscribe(message => Show(message.CurrencyId, message.Balance)));
+                _changed.Subscribe(message => Show(message.CurrencyId, message.Balance)).AddDisposables(this);
             }
         }
 

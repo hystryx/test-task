@@ -6,7 +6,7 @@ The approved design that the implementation tickets are cut from. Terms are in [
 
 1. The player taps a closed chest. Its opening animation plays for T seconds.
 2. A tap on another chest cancels the opening: the first chest closes, no attempt is spent.
-3. When the animation ends, the chest counts as open. The request goes to the logic and the state changes.
+3. When the animation ends, the chest counts as open and the state changes.
 4. The chest reward flies out of the chest to the counters. The winning chest adds the level reward.
 5. The round ends as won on the winning chest, or as lost when the attempts run out.
 
@@ -51,6 +51,10 @@ classDiagram
     args bool CanLeave
     result Closed or LeaveToHome
   }
+  class LevelDatabase {
+    +int Count
+    +Get(int index) LevelData
+  }
   class ILevelSource {
     <<interface>>
     +LoadAsync(CancellationToken) UniTask~IReadOnlyList~LevelData~~
@@ -73,12 +77,14 @@ classDiagram
   EntryPoint --> RootController : launches
   RootController --> InstallerSets : builds the global scope
   RootController --> BootstrapController
-  BootstrapController --> ILevelSource
   BootstrapController --> InstallerSets : builds the app scope
   BootstrapController --> AppSetupController : first
   BootstrapController --> AppFlowController : then
   AppFlowController --> ModuleScope : one at a time
-  AppFlowController --> LevelData : passes one
+  AppSetupController --> LevelDatabase : fills
+  AppFlowController --> LevelDatabase : takes a level
+  AppFlowController --> LevelData : passes one with a seed
+  LevelDatabase --> ILevelSource : loads once
   AppFlowController --> MetaSceneController
   AppFlowController --> LevelSceneController
   LevelSceneController --> LevelResult
@@ -100,15 +106,17 @@ After the last level Home shows a non-clickable Coming soon instead of the start
 
 | Scope | Built by | Holds |
 | --- | --- | --- |
-| global | `RootController` | resources, configs, level source |
-| app | `BootstrapController` | MessagePipe, wallet, settings, level progress, loaded configs and levels |
-| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also `LevelData`, the logic and the visuals |
+| global | `RootController` | resources, configs |
+| app | `BootstrapController` | MessagePipe, wallet, settings, level progress, level source and database, loaded configs |
+| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also `LevelData`, the arguments with the seed, the logic and the visuals |
 
-The scene and the scope of a module are released before the next module starts, also on failure and cancellation. `AppSetupController` prepares the data parts (the wallet) before the flow starts.
+The scene and the scope of a module are released before the next module starts, also on failure and cancellation. `AppSetupController` prepares the data parts (the wallet, the level database) before the flow starts.
 
 **Messages.** `RegisterMessagePipe()` is called once, in the app scope. Brokers are open generics, so `IPublisher<T>` and `ISubscriber<T>` are injected without registration. A message is a struct with public fields, has the suffix `Message` and lies in the `Messages` folder of its module.
 
 The level index is saved through `ILevelProgressStorage` on every change.
+
+`AppFlowController` picks a new seed for every round, Retry included, and logs it with the level number.
 
 ## 4. Gameplay
 
@@ -125,11 +133,8 @@ classDiagram
   class ChestOpeningConfig {
     +float OpeningSeconds
   }
-  class OpenChestRequest {
-    +int ChestIndex
-  }
-  class RoundRequestHandler {
-    +Handle(OpenChestRequest) RoundChain
+  class LevelRewardConfig {
+    +IReadOnlyList~RewardDefinition~ Rewards
   }
   class IWallet {
     <<interface>>
@@ -137,7 +142,9 @@ classDiagram
   }
   class RoundModel {
     +RoundState Current
-    +Apply(commands) RoundChain
+    +Random Random
+    +RoundModel(LevelData, int seed)
+    +Apply(commands) CommandChain
   }
   class RoundState {
     +IReadOnlyList~ChestState~ Chests
@@ -157,16 +164,16 @@ classDiagram
     Won
     Lost
   }
-  class RoundChain {
+  class CommandChain {
     +RoundState Initial
     +IReadOnlyList~AppliedCommand~ Commands
   }
   class AppliedCommand {
-    +IRoundCommand Command
+    +ICommand Command
     +RoundState Before
     +RoundState After
   }
-  class IRoundCommand {
+  class ICommand {
     <<interface>>
     +Apply(RoundState) RoundState
   }
@@ -174,23 +181,21 @@ classDiagram
     +Reward Reward
   }
   LevelInputController --> ChestOpeningController : 1 awaits
-  LevelInputController ..> OpenChestRequest : 2 sends
-  LevelInputController --> RoundRequestHandler
+  LevelInputController --> RoundModel : 2 applies the commands
+  LevelInputController --> IWallet : adds the rewards
+  LevelInputController --> LevelRewardConfig
   LevelInputController --> VisualCommandRunner : 3 plays the chain
   ChestOpeningController --> ChestOpeningConfig
-  RoundRequestHandler ..> OpenChestRequest
-  RoundRequestHandler --> RoundModel
-  RoundRequestHandler --> IWallet
   RoundModel --> RoundState
   RoundState --> ChestState
   RoundState --> RoundPhase
-  RoundModel ..> RoundChain
-  RoundChain --> AppliedCommand
-  AppliedCommand --> IRoundCommand
-  IRoundCommand <|.. OpenChestCommand
-  IRoundCommand <|.. SpendAttemptCommand
-  IRoundCommand <|.. GrantRewardCommand
-  IRoundCommand <|.. FinishRoundCommand
+  RoundModel ..> CommandChain
+  CommandChain --> AppliedCommand
+  AppliedCommand --> ICommand
+  ICommand <|.. OpenChestCommand
+  ICommand <|.. SpendAttemptCommand
+  ICommand <|.. GrantRewardCommand
+  ICommand <|.. FinishRoundCommand
 ```
 
 ### Opening a chest
@@ -200,7 +205,7 @@ sequenceDiagram
   actor Player
   participant Input as LevelInputController
   participant Opening as ChestOpeningController
-  participant Handler as RoundRequestHandler
+  participant Model as RoundModel
   participant Runner as VisualCommandRunner
   Player->>Input: taps chest 1
   Input->>Opening: run for chest 1, wait
@@ -208,16 +213,17 @@ sequenceDiagram
   Input-xOpening: cancel, chest 1 closes
   Input->>Opening: run for chest 2, wait
   Opening-->>Input: the animation has finished
-  Input->>Handler: OpenChestRequest(2)
-  Handler-->>Input: RoundChain
+  Input->>Model: Apply(commands)
+  Model-->>Input: CommandChain
   Input->>Runner: Play(chain)
 ```
 
-- `OpenChestAsync` cancels, waits and sends the request. `ChestOpeningController` only animates.
+- `OpenChestAsync` cancels, waits, then builds the commands and applies them. `ChestOpeningController` only animates.
 - The opening is not in `RoundState`. A cancelled opening leaves nothing to undo.
 - A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
 - The next chest can start opening while the visuals of the previous one are still playing.
 - `OpeningSeconds` of 0 or less opens the chest at once.
+- `RoundModel` makes one `Random` from the seed. It picks the winning chest and rolls every reward, so the same level, seed and order of chests give the same round.
 
 ### Chains
 
@@ -226,10 +232,10 @@ sequenceDiagram
 | Miss | `OpenChest`, `SpendAttempt`, `GrantReward` (chest) |
 | Miss on the last attempt | the same, then `FinishRound(Lost)` |
 | Win | `OpenChest`, `SpendAttempt`, `GrantReward` (chest), `GrantReward` (level), `FinishRound(Won)` |
-| The request does not fit the state | none |
+| The tap does not fit the state | none |
 
 - `RoundState` is immutable. A command takes one state and returns the next, so every snapshot stays valid.
-- `GrantRewardCommand` does not change the state. The handler rolls the reward at that moment, adds it to the wallet and puts it into the command, so the visuals know what to show.
+- `GrantRewardCommand` does not change the state. The input controller rolls the reward at that moment, adds it to the wallet and puts it into the command, so the visuals know what to show.
 - The wallet gets the reward before the animation. Closing the app during the flight does not lose it.
 
 ## 5. Visual commands
@@ -238,19 +244,19 @@ sequenceDiagram
 classDiagram
   direction TB
   class VisualCommandRunner {
-    +Play(RoundChain)
+    +Play(CommandChain)
   }
   class VisualCommandMap {
     +Bind~TCommand, TController~()
   }
   class VisualCommandStartedMessage {
     <<message>>
-    +IRoundCommand Command
+    +ICommand Command
     +VisualStates States
   }
   class VisualCommandFinishedMessage {
     <<message>>
-    +IRoundCommand Command
+    +ICommand Command
     +VisualStates States
     +VisualOutcome Outcome
   }
@@ -328,7 +334,11 @@ classDiagram
     +RectTransform Root
   }
   class ChestLayoutController {
-    fits the chest grid into ChestArea
+    fits the chest grid into ChestArea once
+  }
+  class FlyingRewardView {
+    +Image Icon
+    +RectTransform Root
   }
   LevelSceneController --> LevelInputController
   LevelSceneController --> VisualCommandRunner
@@ -338,6 +348,7 @@ classDiagram
   ChestLayoutController --> LevelView
   SafeAreaController --> SafeAreaView
   LevelView --> ChestView
+  FlyRewardController --> FlyingRewardView : one per flight
 ```
 
 Views hold serialized references, no logic. They expose `Button` and `Toggle`; a controller subscribes with `Listen` and hands the subscription to `AddDisposable`. `ChestView` has no button and raises `Clicked`.
@@ -385,8 +396,8 @@ Views hold serialized references, no logic. They expose `Button` and `Toggle`; a
 
 - iOS and Android, portrait only.
 - `CanvasScaler`: Scale With Screen Size, reference 1080×1920. It matches width on screens narrower than 9:16 and height on wider ones, such as tablets.
-- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaController` refits it when the screen or the safe area changes.
-- `ChestArea` is the free space between the top panel and the bottom edge of the safe area. The chest grid is fitted into it: of all column counts the one with the largest chests wins, and chest size has an upper limit so that tablets do not get giant chests.
+- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaController` fits it once, when its screen starts.
+- `ChestArea` is the free space between the top panel and the bottom edge of the safe area. The chest grid is fitted into it once, when the round starts: of all column counts the one with the largest chests wins, and chest size has an upper limit so that tablets do not get giant chests.
 - Buttons are at least 48 dp (Android) or 44 pt (iOS).
 - Check on: 9:16, 9:19.5 with a notch, 9:21, 3:4 tablet; with 3 and with 12 chests.
 
@@ -444,7 +455,7 @@ classDiagram
 
 | Config | Content | Source |
 | --- | --- | --- |
-| Levels | `LevelData`: chests, attempts, chest rewards | `levels.json`, read by `ILevelSource` |
+| Levels | `LevelData`: chests, attempts, chest rewards | `levels.json`, read by `ILevelSource` into `LevelDatabase` |
 | Chest opening | `OpeningSeconds` | ScriptableObject, `IConfigService` |
 | Level order | `HomeFromLevel` | ScriptableObject, `IConfigService` |
 | Level reward | list of reward definitions | ScriptableObject, `IConfigService` |
@@ -455,7 +466,7 @@ classDiagram
 | Default settings | toggle values | ScriptableObject, `IConfigService` |
 | Default balances | balance per currency | ScriptableObject, `IConfigService` |
 
-All of them are loaded at bootstrap, so a round never waits for a config.
+All of them are loaded at bootstrap, so a round never waits for a config or a level.
 
 ```mermaid
 classDiagram

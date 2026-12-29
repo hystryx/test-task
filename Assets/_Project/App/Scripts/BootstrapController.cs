@@ -8,19 +8,17 @@ using VContainer;
 
 namespace TreasureHunt.App
 {
-    /// <summary>Loads configs and levels, builds the app scope from them and runs the app flow in it.</summary>
+    /// <summary>Loads configs, builds the app scope from them and runs the app flow in it.</summary>
     internal sealed class BootstrapController : ControllerWithResultBase
     {
         private readonly IObjectResolver _resolver;
         private readonly IConfigService _configs;
-        private readonly ILevelSource _levelSource;
 
         public BootstrapController(IControllerFactory controllerFactory, IObjectResolver resolver,
-            IConfigService configs, ILevelSource levelSource) : base(controllerFactory)
+            IConfigService configs) : base(controllerFactory)
         {
             _resolver = resolver;
             _configs = configs;
-            _levelSource = levelSource;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
@@ -33,7 +31,6 @@ namespace TreasureHunt.App
             var layout = await _configs.LoadAsync<ChestLayoutConfig>(ct);
             var popup = await _configs.LoadAsync<SettingsPopupConfig>(ct);
             var settings = await _configs.LoadAsync<DefaultSettingsConfig>(ct);
-            var levels = await _levelSource.LoadAsync(ct);
 
             var scope = _resolver.CreateScope(builder =>
             {
@@ -45,13 +42,12 @@ namespace TreasureHunt.App
                 builder.RegisterInstance(layout);
                 builder.RegisterInstance(popup);
                 builder.RegisterInstance(settings);
-                builder.RegisterInstance(levels);
                 foreach (var installer in InstallerSets.App)
                 {
                     installer.Install(builder);
                 }
             });
-            AddDisposable(scope);
+            scope.AddDisposables(this);
 
             var factory = new ResolverControllerFactory(scope);
             await ExecuteAndWaitResultAsync<AppSetupController>(factory, ct);

@@ -91,7 +91,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.CurrencyCounterView
   _currencyId: coins
-  _icon: {fileID: 7792138407775188233}
+  _icon: {fileID: 372401148470018830}
   _amount: {fileID: 289258692699583647}
 --- !u!1 &1888394473075467991
 GameObject:
@@ -458,7 +458,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: TreasureHunt.Common::TreasureHunt.Common.CurrencyCounterView
   _currencyId: gems
-  _icon: {fileID: 3733728716219060146}
+  _icon: {fileID: 5386188703802459372}
   _amount: {fileID: 1006964902465011209}
 --- !u!1 &5035998068166085576
 GameObject:

@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using TreasureHunt.Common;
 using VContainer;
 
 namespace TreasureHunt.App
@@ -25,7 +26,7 @@ namespace TreasureHunt.App
             }
 
             var resolver = builder.Build();
-            AddDisposable(resolver);
+            resolver.AddDisposables(this);
             ExecuteAndWaitResultAsync<BootstrapController>(new ResolverControllerFactory(resolver), CancellationToken)
                 .Forget();
         }

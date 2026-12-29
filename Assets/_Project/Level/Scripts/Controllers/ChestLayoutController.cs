@@ -1,16 +1,12 @@
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using UnityEngine;
 
 namespace TreasureHunt.Level
 {
-    /// <summary>Fits the chest grid into LevelView.ChestArea and refits it when the area changes.</summary>
+    /// <summary>Fits the chest grid into LevelView.ChestArea once, when started.</summary>
     internal sealed class ChestLayoutController : ControllerBase<LevelView>
     {
-        private readonly Vector3[] _corners = new Vector3[4];
         private readonly ChestLayoutConfig _config;
-        private Rect _fitted;
 
         public ChestLayoutController(IControllerFactory controllerFactory, ChestLayoutConfig config)
             : base(controllerFactory)
@@ -21,28 +17,9 @@ namespace TreasureHunt.Level
         protected override void OnStart()
         {
             Canvas.ForceUpdateCanvases();
-            Refit();
-            FollowAreaAsync(CancellationToken).Forget();
-        }
-
-        private async UniTaskVoid FollowAreaAsync(CancellationToken ct)
-        {
-            while (true)
-            {
-                await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, ct);
-                Refit();
-            }
-        }
-
-        private void Refit()
-        {
-            Args.ChestArea.GetWorldCorners(_corners);
-            var area = Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
-            if (area == _fitted)
-            {
-                return;
-            }
-            _fitted = area;
+            var corners = new Vector3[4];
+            Args.ChestArea.GetWorldCorners(corners);
+            var area = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
 
             var count = Args.Chests.Count;
             var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.MaxScale);

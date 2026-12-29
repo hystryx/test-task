@@ -1,11 +1,10 @@
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
 using UnityEngine;
-using UnityEngine.UI;
+using ZLinq;
 
 namespace TreasureHunt.Level
 {
@@ -31,7 +30,7 @@ namespace TreasureHunt.Level
         {
             var reward = Command.Reward;
             _screen.LastRewards.Add(reward);
-            var counter = _screen.View.Hud.Counters.Counters
+            var counter = _screen.View.Hud.Counters.Counters.AsValueEnumerable()
                 .FirstOrDefault(view => view.CurrencyId == reward.CurrencyId);
             // A currency without a counter has nowhere to fly.
             if (counter == null)
@@ -44,42 +43,30 @@ namespace TreasureHunt.Level
             _screen.Keep(trail);
 
             // The chain opened one chest: the one that differs from the state before the chain.
-            var index = Enumerable.Range(0, States.After.Chests.Count)
+            var index = ValueEnumerable.Range(0, States.After.Chests.Count)
                 .First(i => States.Initial.Chests[i] != States.After.Chests[i]);
             var chest = _screen.View.Chests[index];
             trail.Value.PlaceAt(chest.transform);
 
-            var icon = new GameObject("FlyingReward", typeof(RectTransform), typeof(Image));
-            try
+            // Released on arrival, and on cancel too.
+            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(LevelAssets.FlyingRewardIcon,
+                       _scene.RewardRoot, ct))
             {
-                var rect = (RectTransform)icon.transform;
-                rect.SetParent(_scene.RewardRoot, false);
+                var rect = icon.Value.Root;
                 rect.sizeDelta = new Vector2(_config.IconSize, _config.IconSize);
-                var image = icon.GetComponent<Image>();
-                image.raycastTarget = false;
-                image.preserveAspect = true;
-                if (counter.Icon.TryGetComponent<Image>(out var source))
-                {
-                    image.sprite = source.sprite;
-                }
+                icon.Value.Icon.sprite = counter.Icon.sprite;
 
                 var from = chest.RewardOrigin.position;
+                var to = counter.Icon.transform;
                 var depth = rect.position.z;
                 for (var time = 0f; time < _config.Seconds; time += Time.deltaTime)
                 {
                     var progress = time / _config.Seconds;
-                    var point = Vector3.Lerp(from, counter.Icon.position, progress * progress);
+                    var point = Vector3.Lerp(from, to.position, progress * progress);
                     point.y += _config.Arc * 4f * progress * (1f - progress);
                     rect.position = new Vector3(point.x, point.y, depth);
                     trail.Value.transform.position = new Vector3(point.x, point.y, from.z);
                     await UniTask.Yield(PlayerLoopTiming.Update, ct);
-                }
-            }
-            finally
-            {
-                if (icon != null)
-                {
-                    Object.Destroy(icon);
                 }
             }
 

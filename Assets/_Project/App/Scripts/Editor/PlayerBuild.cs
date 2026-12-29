@@ -1,9 +1,9 @@
 using System;
-using System.Linq;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.Build.Reporting;
+using ZLinq;
 
 namespace TreasureHunt.Build
 {
@@ -43,7 +43,7 @@ namespace TreasureHunt.Build
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path)
+                    scenes = EditorBuildSettings.scenes.AsValueEnumerable().Where(scene => scene.enabled).Select(scene => scene.path)
                         .ToArray(),
                     target = target,
                     targetGroup = group,

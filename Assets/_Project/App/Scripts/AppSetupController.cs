@@ -1,6 +1,7 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
+using TreasureHunt.Level;
 using TreasureHunt.Wallet;
 
 namespace TreasureHunt.App
@@ -10,14 +11,19 @@ namespace TreasureHunt.App
     {
         private readonly IWallet _wallet;
 
-        public AppSetupController(IControllerFactory controllerFactory, IWallet wallet) : base(controllerFactory)
+        private readonly LevelDatabase _levels;
+
+        public AppSetupController(IControllerFactory controllerFactory, IWallet wallet, LevelDatabase levels)
+            : base(controllerFactory)
         {
             _wallet = wallet;
+            _levels = levels;
         }
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
             await _wallet.InitializeAsync(ct);
+            await _levels.LoadAsync(ct);
             Complete();
         }
     }

@@ -47,8 +47,7 @@ namespace TreasureHunt.Level
             animator.SetFloat(ChestAnimation.OpeningSpeed, clipSeconds / config.OpeningSeconds);
 
             var light = await _resources.InstantiateAsync<EffectView>(LevelAssets.OpeningLightEffect,
-                _scene.WorldRoot, ct);
-            AddDisposable(light);
+                _scene.WorldRoot, ct).AddDisposables(this);
             light.Value.PlaceAt(_animating.transform);
 
             await UniTask.WaitUntil(() =>

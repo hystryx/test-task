@@ -1,6 +1,6 @@
 namespace TreasureHunt.Level
 {
-    public interface IRoundCommand
+    public interface ICommand
     {
         RoundState Apply(RoundState state);
     }

@@ -133,8 +133,9 @@ namespace TreasureHunt.Level.Tests.PlayMode
         public IEnumerator OutdatedCommands_AreSkippedAndPublishOnlyFinished() => Run(async () =>
         {
             _round = await RoundHarness.StartAsync(0f, attempts: 3);
-            var first = _round.Handler.Handle(new OpenChestRequest(0));
-            var second = _round.Handler.Handle(new OpenChestRequest(1));
+            // Two chains applied before either is shown.
+            var first = Miss(0);
+            var second = Miss(1);
             _round.Runner.Play(first);
             _round.Runner.Play(second);
             await Until(() => _round.Messages.Count(m => m == "Completed GrantRewardCommand") == 2);
@@ -210,6 +211,13 @@ namespace TreasureHunt.Level.Tests.PlayMode
             await Picture("loss");
             popup.RetryButton.onClick.Invoke();
             Assert.AreEqual(LevelResult.Lost, _round.Result);
+        });
+
+        private CommandChain Miss(int chest) => _round.Model.Apply(new ICommand[]
+        {
+            new OpenChestCommand(chest),
+            new SpendAttemptCommand(),
+            new GrantRewardCommand(new Reward(CurrencyIds.Coins, 10))
         });
 
         private UniTask Picture(string name) => Screenshot.SaveAsync(_round.Scene.Camera, 1080, 1920, name);

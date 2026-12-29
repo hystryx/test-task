@@ -1,8 +1,8 @@
-using System.Linq;
+using ZLinq;
 
 namespace TreasureHunt.Level
 {
-    public sealed class OpenChestCommand : IRoundCommand
+    public sealed class OpenChestCommand : ICommand
     {
         public OpenChestCommand(int chestIndex)
         {
@@ -13,7 +13,7 @@ namespace TreasureHunt.Level
 
         public RoundState Apply(RoundState state)
         {
-            var chests = state.Chests.ToArray();
+            var chests = state.Chests.AsValueEnumerable().ToArray();
             chests[ChestIndex] = ChestIndex == state.WinningChest ? ChestState.Winning : ChestState.Opened;
             return new RoundState(chests, state.AttemptsLeft, state.WinningChest, state.Phase);
         }

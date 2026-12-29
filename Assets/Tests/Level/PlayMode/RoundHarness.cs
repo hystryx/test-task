@@ -36,7 +36,6 @@ namespace TreasureHunt.Level.Tests.PlayMode
         public SceneRootView Scene => _scene.Value;
         public FakeWallet Wallet { get; } = new();
         public VisualCommandRunner Runner => _scope.Resolve<VisualCommandRunner>();
-        public RoundRequestHandler Handler => _scope.Resolve<RoundRequestHandler>();
         public LevelResult? Result { get; private set; }
         /// <summary>"Started OpenChestCommand", "Skipped SpendAttemptCommand" and so on.</summary>
         public List<string> Messages { get; } = new();
@@ -56,7 +55,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var level = new LevelData(chests, attempts, rewards);
             var state = new RoundState(Enumerable.Repeat(ChestState.Closed, chests).ToArray(), attempts, winningChest,
                 RoundPhase.Playing);
-            Model = new RoundModel(state);
+            Model = new RoundModel(state, new System.Random(1));
 
             var builder = new ContainerBuilder();
             new ResourceLoadingInstaller().Install(builder);
@@ -70,12 +69,10 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 scope.RegisterInstance(_scene.Value);
                 scope.RegisterInstance(level);
                 scope.RegisterInstance(Model);
-                scope.RegisterInstance(new System.Random(1));
                 scope.RegisterInstance(Config<LevelRewardConfig>("{\"_rewards\":[{\"CurrencyId\":\"coins\",\"MinAmount\":10,\"MaxAmount\":10}]}"));
                 scope.RegisterInstance<IWallet>(Wallet);
                 scope.RegisterInstance<ISettings>(new FakeSettings());
                 scope.RegisterInstance<IConfigService>(new FakeConfig(Opening(openingSeconds)));
-                scope.Register<RoundRequestHandler>(Lifetime.Scoped);
                 scope.RegisterInstance(Config<RewardFlightConfig>("{\"_seconds\":0.6,\"_arc\":1.5,\"_iconSize\":100}"));
                 scope.RegisterInstance(Config<ChestRevealConfig>("{\"_seconds\":0.3}"));
                 scope.RegisterInstance(Config<ChestLayoutConfig>("{\"_cellSize\":{\"x\":1.8,\"y\":2},\"_maxScale\":1.25}"));
@@ -88,7 +85,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var finished = _scope.Resolve<ISubscriber<VisualCommandFinishedMessage>>();
             finished.Subscribe(message => Messages.Add($"{message.Outcome} {message.Command.GetType().Name}"));
 
-            var host = new Host(new Factory(_scope), new LevelSceneArgs(level, 4, homeAfterWin),
+            var host = new Host(new Factory(_scope), new LevelSceneArgs(level, 4, homeAfterWin, 1),
                 result => Result = result);
             host.LaunchTree(_cancellation.Token);
 
@@ -122,6 +119,9 @@ namespace TreasureHunt.Level.Tests.PlayMode
             }
         }
 
+        /// <summary>Fits the chests again: the game does it once, when the round screen starts.</summary>
+        public void FitChests() => new LayoutHost(new Factory(_scope), View).LaunchTree(_cancellation.Token);
+
         public void Tap(int chest) => ExecuteEvents.Execute(View.Chests[chest].gameObject,
             new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
 
@@ -130,6 +130,22 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
         public float Progress(int chest) =>
             View.Chests[chest].Animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+
+        private sealed class LayoutHost : RootController
+        {
+            private readonly LevelView _view;
+
+            public LayoutHost(IControllerFactory factory, LevelView view) : base(factory)
+            {
+                _view = view;
+            }
+
+            protected override void OnStart()
+            {
+                base.OnStart();
+                Execute<ChestLayoutController, LevelView>(_view);
+            }
+        }
 
         private sealed class Host : RootController
         {

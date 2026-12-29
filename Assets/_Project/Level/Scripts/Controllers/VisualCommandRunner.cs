@@ -14,7 +14,7 @@ namespace TreasureHunt.Level
         private readonly VisualCommandMap _map;
         private readonly IPublisher<VisualCommandStartedMessage> _started;
         private readonly IPublisher<VisualCommandFinishedMessage> _finished;
-        private readonly Queue<(IRoundCommand command, VisualStates states)> _queue = new();
+        private readonly Queue<(ICommand command, VisualStates states)> _queue = new();
         private UniTaskCompletionSource _added;
 
         public VisualCommandRunner(RoundModel model, VisualCommandMap map, IPublisher<VisualCommandStartedMessage> started,
@@ -26,7 +26,7 @@ namespace TreasureHunt.Level
             _finished = finished;
         }
 
-        public void Play(RoundChain chain)
+        public void Play(CommandChain chain)
         {
             foreach (var applied in chain.Commands)
             {

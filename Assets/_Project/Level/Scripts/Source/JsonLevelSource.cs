@@ -9,12 +9,11 @@ namespace TreasureHunt.Level
     internal sealed class JsonLevelSource : ILevelSource
     {
         private readonly IResourceService _resources;
-        private readonly LevelDataParser _parser;
+        private readonly LevelDataParser _parser = new();
 
-        public JsonLevelSource(IResourceService resources, LevelDataParser parser)
+        public JsonLevelSource(IResourceService resources)
         {
             _resources = resources;
-            _parser = parser;
         }
 
         public async UniTask<IReadOnlyList<LevelData>> LoadAsync(CancellationToken ct)

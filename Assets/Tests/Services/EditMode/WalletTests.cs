@@ -146,6 +146,8 @@ namespace TreasureHunt.Wallet.Tests
 
             public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
                 UniTask.FromResult((TConfig)(ScriptableObject)_config);
+
+            public UniTask PreloadAsync(CancellationToken ct) => UniTask.CompletedTask;
         }
 
         private sealed class FakeStorage : IWalletStorage

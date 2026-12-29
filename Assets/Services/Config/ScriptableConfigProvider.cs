@@ -4,6 +4,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using TreasureHunt.ResourceLoading;
 using UnityEngine;
+using ZLinq;
 
 namespace TreasureHunt.Config
 {
@@ -15,7 +16,7 @@ namespace TreasureHunt.Config
     {
         private readonly IResourceService _resources;
         private readonly ConfigPaths _paths;
-        private readonly Dictionary<Type, IDisposable> _loaded = new();
+        private readonly Dictionary<Type, IResource<ScriptableObject>> _loaded = new();
 
         public ScriptableConfigProvider(IResourceService resources, ConfigPaths paths)
         {
@@ -23,30 +24,49 @@ namespace TreasureHunt.Config
             _paths = paths;
         }
 
-        public async UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject
+        public async UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
+            (TConfig)await LoadAsync<TConfig>(typeof(TConfig), ct);
+
+        public UniTask PreloadAsync(CancellationToken ct) =>
+            UniTask.WhenAll(_paths.Types.AsValueEnumerable().Select(type => PreloadAsync(type, ct)).ToArray());
+
+        private async UniTask PreloadAsync(Type configType, CancellationToken ct)
         {
-            if (!_loaded.TryGetValue(typeof(TConfig), out var loaded))
+            try
             {
-                if (!_paths.TryGet(typeof(TConfig), out var path))
+                await LoadAsync<ScriptableObject>(configType, ct);
+            }
+            catch (Exception exception) when (exception is not (OperationCanceledException or ConfigLoadException))
+            {
+                throw new ConfigLoadException(configType, exception);
+            }
+        }
+
+        private async UniTask<ScriptableObject> LoadAsync<TAsset>(Type configType, CancellationToken ct)
+            where TAsset : ScriptableObject
+        {
+            if (!_loaded.TryGetValue(configType, out var loaded))
+            {
+                if (!_paths.TryGet(configType, out var path))
                 {
-                    throw new ConfigLoadException(typeof(TConfig),
+                    throw new ConfigLoadException(configType,
                         new InvalidOperationException("No path is bound to the type"));
                 }
 
-                var asset = await _resources.LoadAssetAsync<TConfig>(path, ct);
+                var asset = await _resources.LoadAssetAsync<TAsset>(path, ct);
                 // Another load of the same type may have finished while this one was running.
-                if (_loaded.TryGetValue(typeof(TConfig), out loaded))
+                if (_loaded.TryGetValue(configType, out loaded))
                 {
                     asset.Dispose();
                 }
                 else
                 {
                     loaded = asset;
-                    _loaded.Add(typeof(TConfig), loaded);
+                    _loaded.Add(configType, loaded);
                 }
             }
 
-            return ((IResource<TConfig>)loaded).Value;
+            return loaded.Value;
         }
 
         public void Dispose()

@@ -2,7 +2,6 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using VContainer;
 
 namespace TreasureHunt.Config
 {
@@ -19,12 +18,10 @@ namespace TreasureHunt.Config
 
     internal sealed class ConfigService : IConfigService
     {
-        private readonly IObjectResolver _resolver;
         private readonly IConfigProvider _provider;
 
-        public ConfigService(IObjectResolver resolver, IConfigProvider provider)
+        public ConfigService(IConfigProvider provider)
         {
-            _resolver = resolver;
             _provider = provider;
         }
 
@@ -33,9 +30,7 @@ namespace TreasureHunt.Config
             TConfig config;
             try
             {
-                config = _resolver.TryResolve<IConfigProvider<TConfig>>(out var own)
-                    ? await own.LoadAsync(ct)
-                    : await _provider.LoadAsync<TConfig>(ct);
+                config = await _provider.LoadAsync<TConfig>(ct);
             }
             catch (Exception exception) when (exception is not (OperationCanceledException or ConfigLoadException))
             {
@@ -44,5 +39,7 @@ namespace TreasureHunt.Config
 
             return config != null ? config : throw new ConfigLoadException(typeof(TConfig));
         }
+
+        public UniTask PreloadAsync(CancellationToken ct) => _provider.PreloadAsync(ct);
     }
 }

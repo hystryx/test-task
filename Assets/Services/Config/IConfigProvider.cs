@@ -8,11 +8,8 @@ namespace TreasureHunt.Config
     public interface IConfigProvider
     {
         UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject;
-    }
 
-    /// <summary>Registered for one config type, it replaces the source of that type only.</summary>
-    public interface IConfigProvider<TConfig> where TConfig : ScriptableObject
-    {
-        UniTask<TConfig> LoadAsync(CancellationToken ct);
+        /// <summary>Loads every config it knows of, so that later loads do not wait.</summary>
+        UniTask PreloadAsync(CancellationToken ct);
     }
 }

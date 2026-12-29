@@ -466,7 +466,7 @@ classDiagram
 | Default settings | toggle values | ScriptableObject, `IConfigService` |
 | Default balances | balance per currency | ScriptableObject, `IConfigService` |
 
-All of them are loaded at bootstrap, so a round never waits for a config or a level.
+Bootstrap preloads all of them with `PreloadAsync`, so a round never waits for a config or a level.
 
 ```mermaid
 classDiagram
@@ -474,10 +474,12 @@ classDiagram
   class IConfigService {
     <<interface>>
     +LoadAsync~TConfig~(CancellationToken) UniTask~TConfig~
+    +PreloadAsync(CancellationToken) UniTask
   }
   class IConfigProvider {
     <<interface>>
     +LoadAsync~TConfig~(CancellationToken) UniTask~TConfig~
+    +PreloadAsync(CancellationToken) UniTask
   }
   class ConfigPaths {
     +Bind(type, path)
@@ -491,7 +493,7 @@ classDiagram
 
 - A config is one class: the ScriptableObject itself, `...Config`, with private serialized fields and getters.
 - The installer of the module binds each type to its asset with `BindConfig<TConfig>(path)`.
-- `IConfigProvider` is the source of all configs. An `IConfigProvider<TConfig>` registration replaces it for one type.
+- `IConfigProvider` is the source of all configs. Another registration replaces it.
 - The config is the loaded asset, so the provider keeps it until its scope is disposed.
 
 ## 10. Packages to add

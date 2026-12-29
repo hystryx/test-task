@@ -37,14 +37,27 @@ namespace TreasureHunt.Config.Tests
         }
 
         [Test]
-        public void Load_WithOwnProvider_ReplacesTheSourceOfThatType()
+        public void Preload_LoadsEveryBoundConfig_AndLaterLoadsTakeIt()
         {
-            var resources = new Resources(null);
-            using var resolver = Build(resources,
-                builder => builder.RegisterInstance<IConfigProvider<Model>>(new StubProvider(_model)));
+            var resources = new Resources(_model);
+            using var resolver = Build(resources, builder => builder.BindConfig<Model>("path"));
+
+            resolver.Resolve<IConfigService>().PreloadAsync(CancellationToken.None).GetAwaiter().GetResult();
+            Assert.AreEqual(1, resources.Loads);
 
             Assert.AreSame(_model, Load(resolver));
-            Assert.AreEqual(0, resources.Loads);
+            Assert.AreEqual(1, resources.Loads);
+        }
+
+        [Test]
+        public void Preload_WhenAnAssetCannotBeLoaded_Throws()
+        {
+            using var resolver = Build(new Resources(null), builder => builder.BindConfig<Model>("path"));
+
+            var exception = Assert.Throws<ConfigLoadException>(() =>
+                resolver.Resolve<IConfigService>().PreloadAsync(CancellationToken.None).GetAwaiter().GetResult());
+
+            Assert.AreEqual(typeof(Model), exception.ConfigType);
         }
 
         [Test]
@@ -68,10 +81,21 @@ namespace TreasureHunt.Config.Tests
         }
 
         [Test]
+        public void Load_WithAnotherProvider_ReplacesTheSource()
+        {
+            var resources = new Resources(null);
+            using var resolver = Build(resources,
+                builder => builder.RegisterInstance<IConfigProvider>(new StubProvider(_model)));
+
+            Assert.AreSame(_model, Load(resolver));
+            Assert.AreEqual(0, resources.Loads);
+        }
+
+        [Test]
         public void Load_WhenTheProviderHasNoConfig_Throws()
         {
             using var resolver = Build(new Resources(null),
-                builder => builder.RegisterInstance<IConfigProvider<Model>>(new StubProvider(null)));
+                builder => builder.RegisterInstance<IConfigProvider>(new StubProvider(null)));
 
             Assert.Throws<ConfigLoadException>(() => Load(resolver));
         }
@@ -92,7 +116,7 @@ namespace TreasureHunt.Config.Tests
         {
         }
 
-        private sealed class StubProvider : IConfigProvider<Model>
+        private sealed class StubProvider : IConfigProvider
         {
             private readonly Model _model;
 
@@ -101,7 +125,10 @@ namespace TreasureHunt.Config.Tests
                 _model = model;
             }
 
-            public UniTask<Model> LoadAsync(CancellationToken ct) => UniTask.FromResult(_model);
+            public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
+                UniTask.FromResult((TConfig)(ScriptableObject)_model);
+
+            public UniTask PreloadAsync(CancellationToken ct) => UniTask.CompletedTask;
         }
 
         /// <summary>Gives the model, or fails when there is none.</summary>

@@ -396,6 +396,8 @@ namespace TreasureHunt.Level.Tests
         {
             public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
                 UniTask.FromResult(ScriptableObject.CreateInstance<TConfig>());
+
+            public UniTask PreloadAsync(CancellationToken ct) => UniTask.CompletedTask;
         }
 
         private sealed class NoResources : IResourceService

@@ -244,6 +244,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
             public UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
                 UniTask.FromResult((TConfig)(ScriptableObject)_opening);
+
+            public UniTask PreloadAsync(CancellationToken ct) => UniTask.CompletedTask;
         }
     }
 }

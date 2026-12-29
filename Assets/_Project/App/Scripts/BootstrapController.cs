@@ -23,6 +23,7 @@ namespace TreasureHunt.App
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
+            await _configs.PreloadAsync(ct);
             var opening = await _configs.LoadAsync<ChestOpeningConfig>(ct);
             var order = await _configs.LoadAsync<LevelOrderConfig>(ct);
             var reward = await _configs.LoadAsync<LevelRewardConfig>(ct);

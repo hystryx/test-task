@@ -1,0 +1,32 @@
+{
+  "name": "TreasureHunt.Services.Tests.PlayMode",
+  "rootNamespace": "TreasureHunt.Services.Tests.PlayMode",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "Playtika.Controllers",
+    "MessagePipe",
+    "MessagePipe.VContainer",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "TreasureHunt.ResourceLoading",
+    "TreasureHunt.Config",
+    "TreasureHunt.Wallet",
+    "TreasureHunt.Common",
+    "TreasureHunt.Level",
+    "TreasureHunt.Meta",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
+    "UniTask.Addressables",
+    "UnityEngine.TestRunner"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

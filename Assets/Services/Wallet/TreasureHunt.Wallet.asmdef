@@ -1,0 +1,13 @@
+{
+  "name": "TreasureHunt.Wallet",
+  "rootNamespace": "TreasureHunt.Wallet",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "MessagePipe",
+    "MessagePipe.VContainer",
+    "TreasureHunt.Config"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true
+}

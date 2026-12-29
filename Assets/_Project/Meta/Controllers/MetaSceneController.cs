@@ -1,0 +1,67 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Playtika.Controllers;
+using TreasureHunt.Common;
+using TreasureHunt.ResourceLoading;
+
+namespace TreasureHunt.Meta
+{
+    public enum MetaResult
+    {
+        StartRequested
+    }
+
+    public readonly struct MetaSceneArgs
+    {
+        public MetaSceneArgs(int levelNumber, bool hasLevel)
+        {
+            LevelNumber = levelNumber;
+            HasLevel = hasLevel;
+        }
+
+        public int LevelNumber { get; }
+        /// <summary>False after the last level: Coming soon.</summary>
+        public bool HasLevel { get; }
+    }
+
+    /// <summary>Placeholder Home screen.</summary>
+    public sealed class MetaSceneController : ControllerWithResultBase<MetaSceneArgs, MetaResult>
+    {
+        private readonly IResourceService _resources;
+        private readonly SceneRootView _scene;
+        private bool _settingsOpen;
+
+        public MetaSceneController(IControllerFactory controllerFactory, IResourceService resources,
+            SceneRootView scene) : base(controllerFactory)
+        {
+            _resources = resources;
+            _scene = scene;
+        }
+
+        protected override async UniTask OnFlowAsync(CancellationToken cancellationToken)
+        {
+            var screen = await _resources.InstantiateAsync<HomeView>(MetaAssets.Home, _scene.ScreenRoot,
+                cancellationToken);
+            AddDisposable(screen);
+            var view = screen.Value;
+
+            view.LevelText.text = $"Level {Args.LevelNumber}";
+            view.LevelText.gameObject.SetActive(Args.HasLevel);
+            view.StartButton.gameObject.SetActive(Args.HasLevel);
+            view.ComingSoon.SetActive(!Args.HasLevel);
+            view.StartClicked += () => Complete(MetaResult.StartRequested);
+            view.SettingsClicked += () => OpenSettingsAsync(cancellationToken).Forget();
+            Execute<SafeAreaController, SafeAreaView>(view.SafeArea);
+            Execute<CurrencyCountersController, CurrencyCountersArgs>(new CurrencyCountersArgs(view.Counters));
+        }
+
+        private async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
+        {
+            if (_settingsOpen) return;
+            _settingsOpen = true;
+            await ExecuteAndWaitResultAsync<SettingsPopupController, SettingsPopupArgs, SettingsPopupResult>(
+                new SettingsPopupArgs(false), cancellationToken);
+            _settingsOpen = false;
+        }
+    }
+}

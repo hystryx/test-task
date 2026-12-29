@@ -1,0 +1,13 @@
+{
+  "name": "TreasureHunt.ResourceLoading",
+  "rootNamespace": "TreasureHunt.ResourceLoading",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
+    "UniTask.Addressables"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true
+}

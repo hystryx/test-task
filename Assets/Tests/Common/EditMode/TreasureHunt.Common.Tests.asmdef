@@ -1,0 +1,35 @@
+{
+  "name": "TreasureHunt.Common.Tests",
+  "rootNamespace": "TreasureHunt.Common.Tests",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "Playtika.Controllers",
+    "MessagePipe",
+    "MessagePipe.VContainer",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "TreasureHunt.ResourceLoading",
+    "TreasureHunt.Config",
+    "TreasureHunt.Wallet",
+    "TreasureHunt.Common",
+    "TreasureHunt.Level",
+    "TreasureHunt.Meta",
+    "Unity.Addressables",
+    "Unity.ResourceManager",
+    "UniTask.Addressables",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

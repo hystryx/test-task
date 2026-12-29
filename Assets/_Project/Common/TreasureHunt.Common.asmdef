@@ -1,0 +1,18 @@
+{
+  "name": "TreasureHunt.Common",
+  "rootNamespace": "TreasureHunt.Common",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "Playtika.Controllers",
+    "MessagePipe",
+    "MessagePipe.VContainer",
+    "UnityEngine.UI",
+    "Unity.TextMeshPro",
+    "TreasureHunt.ResourceLoading",
+    "TreasureHunt.Config",
+    "TreasureHunt.Wallet"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true
+}

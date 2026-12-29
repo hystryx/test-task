@@ -29,3 +29,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 /.claude/worktrees/
+/Assets/AddressableAssetsData/Windows*
+/Assets/AddressableAssetsData/Android*
+/Assets/AddressableAssetsData/iOS*

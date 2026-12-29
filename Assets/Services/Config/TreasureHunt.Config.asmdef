@@ -1,0 +1,11 @@
+{
+  "name": "TreasureHunt.Config",
+  "rootNamespace": "TreasureHunt.Config",
+  "references": [
+    "UniTask",
+    "VContainer",
+    "TreasureHunt.ResourceLoading"
+  ],
+  "includePlatforms": [],
+  "autoReferenced": true
+}

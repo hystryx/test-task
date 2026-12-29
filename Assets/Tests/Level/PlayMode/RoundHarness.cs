@@ -63,7 +63,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             builder.RegisterMessagePipe();
             var root = builder.Build();
             _scene = await root.Resolve<IResourceService>()
-                .LoadSceneAsync<SceneRootView>(LevelSceneController.Scene, _cancellation.Token);
+                .LoadSceneAsync<SceneRootView>(LevelResources.LevelScene, _cancellation.Token);
 
             _scope = root.CreateScope(scope =>
             {

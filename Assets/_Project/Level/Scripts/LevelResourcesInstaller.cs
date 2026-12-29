@@ -7,33 +7,23 @@ namespace TreasureHunt.Level
     /// <summary>The addresses behind the resource ids of the module.</summary>
     public sealed class LevelResourcesInstaller : IInstaller
     {
-        public const string ScenePath = "Assets/_Project/Level/Content/Scenes/Level.unity";
-        public const string ChestPath = "Assets/_Project/Level/Content/Prefabs/Chest.prefab";
-        internal const string ScreenPath = "Assets/_Project/Level/Content/Prefabs/LevelScreen.prefab";
-        internal const string LightEffectPath = "Assets/_Project/Level/Content/Prefabs/Effects/OpeningLight.prefab";
-        internal const string TrailEffectPath = "Assets/_Project/Level/Content/Prefabs/Effects/FlyingReward.prefab";
-        internal const string IconPath = "Assets/_Project/Level/Content/Prefabs/FlyingRewardIcon.prefab";
-        internal const string WinEffectPath = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
-        internal const string DustEffectPath = "Assets/_Project/Level/Content/Prefabs/Effects/Dust.prefab";
-        internal const string SpidersEffectPath = "Assets/_Project/Level/Content/Prefabs/Effects/Spiders.prefab";
-        internal const string WinPopupPath = "Assets/_Project/Level/Content/Prefabs/WinPopup.prefab";
-        internal const string LossPopupPath = "Assets/_Project/Level/Content/Prefabs/LossPopup.prefab";
-        public const string LevelsPath = "Assets/_Project/Level/Content/levels.json";
+        private const string Content = "Assets/_Project/Level/Content/";
 
         public void Install(IContainerBuilder builder)
         {
-            builder.BindResource(LevelSceneController.Scene, ScenePath);
-            builder.BindResource(LevelSceneController.Chest, ChestPath);
-            builder.BindResource(LevelSceneController.Screen, ScreenPath);
-            builder.BindResource(ChestOpeningController.LightEffect, LightEffectPath);
-            builder.BindResource(GrantRewardVisualController.TrailEffect, TrailEffectPath);
-            builder.BindResource(GrantRewardVisualController.Icon, IconPath);
-            builder.BindResource(OpenChestVisualController.WinEffect, WinEffectPath);
-            builder.BindResource(OpenChestVisualController.DustEffect, DustEffectPath);
-            builder.BindResource(OpenChestVisualController.SpidersEffect, SpidersEffectPath);
-            builder.BindResource(RoundResultPopupController.WinPopup, WinPopupPath);
-            builder.BindResource(RoundResultPopupController.LossPopup, LossPopupPath);
-            builder.BindResource(JsonLevelSource.Levels, LevelsPath);
+            builder
+                .BindResource(LevelResources.LevelScene, Content + "Scenes/Level.unity")
+                .BindResource(LevelResources.Chest, Content + "Prefabs/Chest.prefab")
+                .BindResource(LevelResources.LevelScreen, Content + "Prefabs/LevelScreen.prefab")
+                .BindResource(LevelResources.OpeningLight, Content + "Prefabs/Effects/OpeningLight.prefab")
+                .BindResource(LevelResources.FlyingRewardTrail, Content + "Prefabs/Effects/FlyingReward.prefab")
+                .BindResource(LevelResources.FlyingRewardIcon, Content + "Prefabs/FlyingRewardIcon.prefab")
+                .BindResource(LevelResources.WinEffect, Content + "Prefabs/Effects/Win.prefab")
+                .BindResource(LevelResources.DustEffect, Content + "Prefabs/Effects/Dust.prefab")
+                .BindResource(LevelResources.SpidersEffect, Content + "Prefabs/Effects/Spiders.prefab")
+                .BindResource(LevelResources.WinPopup, Content + "Prefabs/WinPopup.prefab")
+                .BindResource(LevelResources.LossPopup, Content + "Prefabs/LossPopup.prefab")
+                .BindResource(LevelResources.Levels, Content + "levels.json");
         }
     }
 }

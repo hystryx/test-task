@@ -39,10 +39,6 @@ namespace TreasureHunt.Level
     /// </summary>
     public sealed class LevelSceneController : ControllerWithResultBase<LevelSceneArgs, LevelResult>
     {
-        public const string Scene = "Level/Scene";
-        public const string Chest = "Level/Chest";
-        internal const string Screen = "Level/Screen";
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundModel _model;
@@ -63,14 +59,14 @@ namespace TreasureHunt.Level
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var screen = await _resources.InstantiateAsync<LevelView>(Screen, _scene.ScreenRoot,
+            var screen = await _resources.InstantiateAsync<LevelView>(LevelResources.LevelScreen, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
 
             var chests = new ChestView[Args.Level.Chests];
             for (var i = 0; i < chests.Length; i++)
             {
-                var chest = await _resources.InstantiateAsync<ChestView>(Chest, _scene.WorldRoot,
+                var chest = await _resources.InstantiateAsync<ChestView>(LevelResources.Chest, _scene.WorldRoot,
                     ct).AddDisposables(this);
                 chests[i] = chest.Value;
             }

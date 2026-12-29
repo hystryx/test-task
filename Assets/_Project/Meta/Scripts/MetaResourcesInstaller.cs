@@ -11,13 +11,13 @@ namespace TreasureHunt.Meta
     /// <summary>The addresses behind the resource ids of the module.</summary>
     public sealed class MetaResourcesInstaller : IInstaller
     {
-        public const string ScenePath = "Assets/_Project/Meta/Content/Scenes/Meta.unity";
-        public const string HomePath = "Assets/_Project/Meta/Content/Prefabs/HomeScreen.prefab";
+        private const string Content = "Assets/_Project/Meta/Content/";
 
         public void Install(IContainerBuilder builder)
         {
-            builder.BindResource(MetaSceneController.Scene, ScenePath);
-            builder.BindResource(MetaSceneController.Home, HomePath);
+            builder
+                .BindResource(MetaResources.MetaScene, Content + "Scenes/Meta.unity")
+                .BindResource(MetaResources.HomeScreen, Content + "Prefabs/HomeScreen.prefab");
         }
     }
 }

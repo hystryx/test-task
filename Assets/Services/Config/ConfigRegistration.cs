@@ -6,7 +6,7 @@ namespace TreasureHunt.Config
     {
         public static void RegisterConfig(this IContainerBuilder builder)
         {
-            builder.Register<IConfigService, MockConfigService>(Lifetime.Singleton);
+            builder.Register<IConfigService, ConfigService>(Lifetime.Singleton);
         }
     }
 }

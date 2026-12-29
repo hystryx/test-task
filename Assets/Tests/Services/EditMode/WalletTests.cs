@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using MessagePipe;
+using NUnit.Framework;
+using TreasureHunt.Config;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace TreasureHunt.Wallet.Tests
+{
+    public sealed class WalletTests
+    {
+        private FakeStorage _storage;
+        private FakePublisher _published;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _storage = new FakeStorage();
+            _published = new FakePublisher();
+        }
+
+        [Test]
+        public void Initialize_GivesDefaultsOnlyToCurrenciesMissingInTheSave()
+        {
+            _storage.Saved["coins"] = 7;
+
+            var wallet = Create(("coins", 100), ("gems", 5));
+
+            Assert.AreEqual(7, wallet.GetBalance("coins"));
+            Assert.AreEqual(5, wallet.GetBalance("gems"));
+        }
+
+        [Test]
+        public void Add_ChangesSavesAndPublishes()
+        {
+            var wallet = Create(("coins", 1));
+
+            wallet.Add("coins", 10);
+
+            Assert.AreEqual(11, wallet.GetBalance("coins"));
+            Assert.AreEqual(11, _storage.Writes[0]["coins"]);
+            Assert.AreEqual(("coins", 11L), _published.Messages[0]);
+        }
+
+        [Test]
+        public void TrySpend_WithEnoughFunds_Spends()
+        {
+            var wallet = Create(("coins", 10));
+
+            Assert.IsTrue(wallet.TrySpend("coins", 10));
+            Assert.AreEqual(0, wallet.GetBalance("coins"));
+            Assert.AreEqual(0, _storage.Writes[0]["coins"]);
+        }
+
+        [Test]
+        public void TrySpend_WithNotEnoughFunds_ChangesNothing()
+        {
+            var wallet = Create(("coins", 10));
+
+            Assert.IsFalse(wallet.TrySpend("coins", 11));
+            Assert.AreEqual(10, wallet.GetBalance("coins"));
+            Assert.IsEmpty(_storage.Writes);
+            Assert.IsEmpty(_published.Messages);
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void AmountNotPositive_Throws(long amount)
+        {
+            var wallet = Create(("coins", 10));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.Add("coins", amount));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wallet.TrySpend("coins", amount));
+            Assert.AreEqual(10, wallet.GetBalance("coins"));
+        }
+
+        [Test]
+        public void UnknownCurrency_IsZeroAndCanBeAdded()
+        {
+            var wallet = Create(("coins", 10));
+
+            Assert.AreEqual(0, wallet.GetBalance("keys"));
+            Assert.IsFalse(wallet.TrySpend("keys", 1));
+            wallet.Add("keys", 2);
+            Assert.AreEqual(2, wallet.GetBalance("keys"));
+        }
+
+        [Test]
+        public void ChangesDuringAWrite_AreWrittenOnceAfterIt()
+        {
+            var wallet = Create(("coins", 0));
+            var first = _storage.Hold();
+
+            wallet.Add("coins", 1);
+            wallet.Add("coins", 2);
+            wallet.Add("coins", 3);
+            Assert.AreEqual(1, _storage.Writes.Count);
+
+            first.TrySetResult();
+
+            Assert.AreEqual(2, _storage.Writes.Count);
+            Assert.AreEqual(1, _storage.Writes[0]["coins"]);
+            Assert.AreEqual(6, _storage.Writes[1]["coins"]);
+        }
+
+        [Test]
+        public void FailedWrite_IsLoggedAndTheNextChangeIsSaved()
+        {
+            var wallet = Create(("coins", 0));
+            var first = _storage.Hold();
+            wallet.Add("coins", 1);
+            LogAssert.Expect(LogType.Exception, new Regex("Disk full"));
+
+            first.TrySetException(new IOException("Disk full"));
+            wallet.Add("coins", 2);
+
+            Assert.AreEqual(3, wallet.GetBalance("coins"));
+            Assert.AreEqual(3, _storage.Writes[1]["coins"]);
+        }
+
+        private IWallet Create(params (string Id, long Amount)[] defaults)
+        {
+            var balances = new Dictionary<string, long>();
+            foreach (var (id, amount) in defaults) balances[id] = amount;
+            var wallet = new Wallet(new FakeConfigs(new DefaultBalances(balances)), _storage, _published);
+            wallet.InitializeAsync(CancellationToken.None).GetAwaiter().GetResult();
+            return wallet;
+        }
+
+        private sealed class FakeConfigs : IConfigService
+        {
+            private readonly object _model;
+
+            public FakeConfigs(object model)
+            {
+                _model = model;
+            }
+
+            public UniTask<TModel> LoadAsync<TModel>(string key, CancellationToken ct) where TModel : class =>
+                UniTask.FromResult((TModel)_model);
+        }
+
+        private sealed class FakeStorage : IWalletStorage
+        {
+            private UniTaskCompletionSource _held;
+
+            public Dictionary<string, long> Saved { get; } = new();
+            public List<IReadOnlyDictionary<string, long>> Writes { get; } = new();
+
+            /// <summary>The next write does not finish until the returned source is completed.</summary>
+            public UniTaskCompletionSource Hold() => _held = new UniTaskCompletionSource();
+
+            public UniTask<IReadOnlyDictionary<string, long>> LoadAsync(CancellationToken ct) =>
+                UniTask.FromResult<IReadOnlyDictionary<string, long>>(Saved);
+
+            public UniTask SaveAsync(IReadOnlyDictionary<string, long> balances, CancellationToken ct)
+            {
+                Writes.Add(balances);
+                var held = _held;
+                _held = null;
+                return held?.Task ?? UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class FakePublisher : IPublisher<BalanceChangedMessage>
+        {
+            public List<(string, long)> Messages { get; } = new();
+
+            public void Publish(BalanceChangedMessage message) =>
+                Messages.Add((message.CurrencyId, message.Balance));
+        }
+    }
+}

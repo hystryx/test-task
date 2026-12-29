@@ -1,20 +1,17 @@
-using System.Linq;
+using System;
 using VContainer;
 
 namespace TreasureHunt.Level
 {
     public static class RoundLogicRegistration
     {
-        /// <summary>Level scope. Needs a registered LevelData and IWallet.</summary>
+        /// <summary>Level scope. Needs a registered LevelData, LevelRewardConfig and IWallet.</summary>
         public static void RegisterRoundLogic(this IContainerBuilder builder)
         {
-            builder.Register(resolver =>
-            {
-                var level = resolver.Resolve<LevelData>();
-                var chests = Enumerable.Repeat(ChestState.Closed, level.Chests).ToArray();
-                // Placeholder: the first chest always wins.
-                return new RoundModel(new RoundState(chests, level.Attempts, 0, RoundPhase.Playing));
-            }, Lifetime.Scoped);
+            builder.RegisterInstance(new Random());
+            builder.Register(
+                resolver => new RoundModel(RoundStateFactory.Create(resolver.Resolve<LevelData>(),
+                    resolver.Resolve<Random>())), Lifetime.Scoped);
             builder.Register<RoundRequestHandler>(Lifetime.Scoped);
         }
     }

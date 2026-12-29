@@ -12,6 +12,18 @@ _Avoid_: Core, gameplay
 The numbered setup of one round: its chests, attempts and chest rewards.
 _Avoid_: Level (for the setup), stage
 
+**Round**:
+One play of a **LevelData**, from closed chests to a win or a loss.
+_Avoid_: Match, game, session
+
+**Opening**:
+The time between choosing a chest and the chest being open; choosing another chest cancels it.
+_Avoid_: Unlocking
+
+**Attempt**:
+The right to open one chest to the end; a cancelled **Opening** does not spend it.
+_Avoid_: Try, move, life
+
 **Meta**:
 The part of the game outside a round.
 _Avoid_: Menu, lobby

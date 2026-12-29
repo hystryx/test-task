@@ -1,0 +1,434 @@
+# Treasure Hunt: application design
+
+The approved design that the implementation tickets are cut from. Terms are in [GLOSSARY.md](../../GLOSSARY.md).
+
+## 1. Round in short
+
+1. The player taps a closed chest. Its opening animation plays for T seconds.
+2. A tap on another chest cancels the opening: the first chest closes, no attempt is spent.
+3. When the animation ends, the chest counts as open. The request goes to the logic and the state changes.
+4. The chest reward flies out of the chest to the counters. The winning chest adds the level reward.
+5. The round ends as won on the winning chest, or as lost when the attempts run out.
+
+## 2. Modules
+
+```mermaid
+flowchart TD
+  App["App (no asmdef): bootstrap, app flow, connector"] --> Level
+  App --> Meta
+  App --> Common
+  App --> Services
+  Level["Level: state, controllers, view"] --> Common
+  Meta["Meta: Home"] --> Common
+  Common["Common: currencies, counters, settings, safe area"] --> Services
+  Level --> Services
+  Meta --> Services
+  Services["Services: ResourceLoading, Config, Wallet"]
+```
+
+`Level` and `Meta` never reference each other. `Services` do not see the game.
+
+## 3. Application flow
+
+```mermaid
+classDiagram
+  direction TB
+  class AppFlowController {
+    takes a module result, picks the next module
+  }
+  class LevelSceneController {
+    result LevelResult
+  }
+  class LevelResult {
+    <<enumeration>>
+    Won
+    Lost
+    Left
+  }
+  class SettingsPopupController {
+    args bool CanLeave
+    result Closed or LeaveToHome
+  }
+  class ILevelSource {
+    <<interface>>
+    +LoadAsync(CancellationToken) UniTask~IReadOnlyList~LevelData~~
+  }
+  class LevelData {
+    +int Chests
+    +int Attempts
+    +IReadOnlyList~RewardDefinition~ ChestRewards
+  }
+  RootController --> BootstrapController
+  BootstrapController --> ILevelSource
+  BootstrapController --> AppFlowController
+  AppFlowController --> MetaScopeController
+  AppFlowController --> LevelScopeController
+  AppFlowController --> LevelData : passes one
+  MetaScopeController --> MetaSceneController
+  LevelScopeController --> LevelSceneController
+  LevelSceneController --> LevelResult
+  MetaSceneController --> SettingsPopupController
+  LevelSceneController --> SettingsPopupController
+  ILevelSource ..> LevelData
+```
+
+| Result | Next |
+| --- | --- |
+| `Won`, the level is below `HomeFromLevel` | next level |
+| `Won`, the level is `HomeFromLevel` or above | Home |
+| `Lost`, then Retry | the same level |
+| `Left` | Home, the level does not advance |
+
+After the last level Home shows a non-clickable Coming soon instead of the start button.
+
+## 4. Gameplay
+
+```mermaid
+classDiagram
+  direction TB
+  class LevelInputController {
+    -OpenChestAsync(int chestIndex) UniTask
+  }
+  class ChestOpeningController {
+    args int ChestIndex
+    #OnFlowAsync(CancellationToken) UniTask
+  }
+  class ChestOpeningConfig {
+    +float OpeningSeconds
+  }
+  class OpenChestRequest {
+    +int ChestIndex
+  }
+  class RoundRequestHandler {
+    +Handle(OpenChestRequest) RoundChain
+  }
+  class IWallet {
+    <<interface>>
+    +Add(string currencyId, long amount)
+  }
+  class RoundModel {
+    +RoundState Current
+    +Apply(commands) RoundChain
+  }
+  class RoundState {
+    +IReadOnlyList~ChestState~ Chests
+    +int AttemptsLeft
+    +int WinningChest
+    +RoundPhase Phase
+  }
+  class ChestState {
+    <<enumeration>>
+    Closed
+    Opened
+    Winning
+  }
+  class RoundPhase {
+    <<enumeration>>
+    Playing
+    Won
+    Lost
+  }
+  class RoundChain {
+    +RoundState Initial
+    +IReadOnlyList~AppliedCommand~ Commands
+  }
+  class AppliedCommand {
+    +IRoundCommand Command
+    +RoundState Before
+    +RoundState After
+  }
+  class IRoundCommand {
+    <<interface>>
+    +Apply(RoundState) RoundState
+  }
+  class GrantRewardCommand {
+    +Reward Reward
+  }
+  LevelInputController --> ChestOpeningController : 1 awaits
+  LevelInputController ..> OpenChestRequest : 2 sends
+  LevelInputController --> RoundRequestHandler
+  LevelInputController --> VisualCommandRunner : 3 plays the chain
+  ChestOpeningController --> ChestOpeningConfig
+  RoundRequestHandler ..> OpenChestRequest
+  RoundRequestHandler --> RoundModel
+  RoundRequestHandler --> IWallet
+  RoundModel --> RoundState
+  RoundState --> ChestState
+  RoundState --> RoundPhase
+  RoundModel ..> RoundChain
+  RoundChain --> AppliedCommand
+  AppliedCommand --> IRoundCommand
+  IRoundCommand <|.. OpenChestCommand
+  IRoundCommand <|.. SpendAttemptCommand
+  IRoundCommand <|.. GrantRewardCommand
+  IRoundCommand <|.. FinishRoundCommand
+```
+
+### Opening a chest
+
+```mermaid
+sequenceDiagram
+  actor Player
+  participant Input as LevelInputController
+  participant Opening as ChestOpeningController
+  participant Handler as RoundRequestHandler
+  participant Runner as VisualCommandRunner
+  Player->>Input: taps chest 1
+  Input->>Opening: run for chest 1, wait
+  Player->>Input: taps chest 2
+  Input-xOpening: cancel, chest 1 closes
+  Input->>Opening: run for chest 2, wait
+  Opening-->>Input: the animation has finished
+  Input->>Handler: OpenChestRequest(2)
+  Handler-->>Input: RoundChain
+  Input->>Runner: Play(chain)
+```
+
+- `OpenChestAsync` cancels, waits and sends the request. `ChestOpeningController` only animates.
+- The opening is not in `RoundState`. A cancelled opening leaves nothing to undo.
+- A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
+- The next chest can start opening while the visuals of the previous one are still playing.
+- `OpeningSeconds` of 0 or less opens the chest at once.
+
+### Chains
+
+| Outcome | Commands |
+| --- | --- |
+| Miss | `OpenChest`, `SpendAttempt`, `GrantReward` (chest) |
+| Miss on the last attempt | the same, then `FinishRound(Lost)` |
+| Win | `OpenChest`, `SpendAttempt`, `GrantReward` (chest), `GrantReward` (level), `FinishRound(Won)` |
+| The request does not fit the state | none |
+
+- `RoundState` is immutable. A command takes one state and returns the next, so every snapshot stays valid.
+- `GrantRewardCommand` does not change the state. The handler rolls the reward at that moment, adds it to the wallet and puts it into the command, so the visuals know what to show.
+- The wallet gets the reward before the animation. Closing the app during the flight does not lose it.
+
+## 5. Visual commands
+
+```mermaid
+classDiagram
+  direction TB
+  class VisualCommandRunner {
+    +Play(RoundChain)
+  }
+  class VisualCommandMap {
+    +Bind~TCommand, TController~()
+  }
+  class VisualCommandStarted {
+    <<message>>
+    +IRoundCommand Command
+    +VisualStates States
+  }
+  class VisualCommandFinished {
+    <<message>>
+    +IRoundCommand Command
+    +VisualStates States
+    +VisualOutcome Outcome
+  }
+  class VisualOutcome {
+    <<enumeration>>
+    Completed
+    Skipped
+    Cancelled
+  }
+  class VisualCommandController~TCommand~ {
+    <<abstract>>
+    #TCommand Command
+    #VisualStates States
+    #IsActual() bool
+    #PlayAsync(CancellationToken) UniTask
+  }
+  class VisualStates {
+    +RoundState Initial
+    +RoundState Before
+    +RoundState After
+    +RoundState Current
+  }
+  VisualCommandRunner --> VisualCommandMap
+  VisualCommandRunner --> VisualCommandController : runs one by one
+  VisualCommandRunner ..> VisualCommandStarted : publishes
+  VisualCommandRunner ..> VisualCommandFinished : publishes
+  VisualCommandFinished --> VisualOutcome
+  VisualCommandController --> VisualStates
+  VisualCommandController <|-- RevealChestController
+  VisualCommandController <|-- UpdateAttemptsController
+  VisualCommandController <|-- FlyRewardController
+  VisualCommandController <|-- ShowRoundResultController
+```
+
+| State | Meaning |
+| --- | --- |
+| `Initial` | before the whole chain was applied |
+| `Before` | when its own logic command was applied |
+| `After` | right after its own logic command |
+| `Current` | now, read from `RoundModel` on every access |
+
+A visual command calls `IsActual()` when it starts, not when it is queued:
+
+| Controller | Logic command | Plays when |
+| --- | --- | --- |
+| `RevealChestController` | `OpenChest` | the chest is the same in `Current` and `After` |
+| `UpdateAttemptsController` | `SpendAttempt` | `Current.AttemptsLeft` equals `After.AttemptsLeft`, otherwise a newer command shows it |
+| `FlyRewardController` | `GrantReward` | always, the reward is already in the wallet |
+| `ShowRoundResultController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
+
+- The runner wraps every launch and publishes the messages. The commands know nothing about MessagePipe.
+- A skipped command publishes only `VisualCommandFinished`.
+- Gameplay does not depend on the messages. Sound and haptics subscribe to them.
+- The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
+
+## 6. View
+
+```mermaid
+classDiagram
+  direction TB
+  class LevelView {
+    +IReadOnlyList~ChestView~ Chests
+    +LevelHudView Hud
+    +RectTransform ChestArea
+  }
+  class ChestView {
+    +event Clicked
+    +Animator Animator
+    +Transform RewardOrigin
+  }
+  class SafeAreaController {
+    fits Root to Screen.safeArea
+  }
+  class SafeAreaView {
+    +RectTransform Root
+  }
+  class ChestLayoutController {
+    fits the chest grid into ChestArea
+  }
+  LevelSceneController --> LevelInputController
+  LevelSceneController --> VisualCommandRunner
+  LevelSceneController --> SafeAreaController
+  LevelSceneController --> ChestLayoutController
+  LevelInputController --> LevelView
+  ChestLayoutController --> LevelView
+  SafeAreaController --> SafeAreaView
+  LevelView --> ChestView
+```
+
+Views hold serialized references and events, no logic.
+
+**Technology**
+- UI is uGUI with TextMeshPro. Chests are `SpriteRenderer` objects in the world.
+- Chests take taps through `Collider2D` and `Physics2DRaycaster` on the camera, in the same `EventSystem` as the UI. A popup has a full-screen raycast target, so taps do not pass through it.
+- Draw order: background, chests, effects, top bar, flying rewards, popups. The canvases use Screen Space - Camera, so particles can be sorted between them.
+
+**Chest prefab**
+- Layers: shadow, body, inside, lid, lock, glow.
+- One `Animator` with the states `Closed`, `Opening`, `Closing`, `Opened`, `Winning`.
+- `Opening`: the chest shakes, the lid lifts, light comes out. The playback speed is clip length divided by `OpeningSeconds`.
+- `Closing` always takes 0.15 s. A tap during it starts the opening from the beginning.
+- Effects are Particle System prefabs in pink, green and blue.
+
+![Chest states](mockups/chest-states.svg)
+
+## 7. Screens
+
+| Home | Round | Reward |
+| --- | --- | --- |
+| ![Home](mockups/home.svg) | ![Round](mockups/round.svg) | ![Reward](mockups/reward.svg) |
+
+| Win | Loss | Settings |
+| --- | --- | --- |
+| ![Win](mockups/win.svg) | ![Loss](mockups/loss.svg) | ![Settings](mockups/settings.svg) |
+
+- **Home**: counters, settings, the current level, Start game.
+- **Round**: counters, settings, the level number, remaining attempts, chests.
+- **Win**: what was received in the last chest, then Continue or Home, depending on the level.
+- **Loss**: Retry.
+- **Settings**: three toggles and Leave to Home. On Home the leave button is hidden.
+
+### Style
+
+![Palette](mockups/palette.svg)
+
+- Milky white background, white rounded panels with a soft lower edge, large rounded buttons.
+- Brown and gold belong to the chests and coins, so they stand out on the light UI.
+- Pink, green and blue are for effects and buttons.
+- Font: Nunito ExtraBold (SIL Open Font License).
+
+### Screen sizes
+
+- iOS and Android, portrait only.
+- `CanvasScaler`: Scale With Screen Size, reference 1080×1920. It matches width on screens narrower than 9:16 and height on wider ones, such as tablets.
+- Background and dimming fill the whole screen. Everything else sits inside `Screen.safeArea`. `SafeAreaController` refits it when the screen or the safe area changes.
+- `ChestArea` is the free space between the top panel and the bottom edge of the safe area. The chest grid is fitted into it: of all column counts the one with the largest chests wins, and chest size has an upper limit so that tablets do not get giant chests.
+- Buttons are at least 48 dp (Android) or 44 pt (iOS).
+- Check on: 9:16, 9:19.5 with a notch, 9:21, 3:4 tablet; with 3 and with 12 chests.
+
+## 8. Settings
+
+```mermaid
+classDiagram
+  direction TB
+  class SettingsPopupController {
+    args bool CanLeave
+    result Closed or LeaveToHome
+  }
+  class SettingsPopupView {
+    +event CloseClicked
+    +event HomeClicked
+    +event~SettingId, bool~ Toggled
+  }
+  class ISettings {
+    <<interface>>
+    +IsEnabled(SettingId) bool
+    +SetEnabled(SettingId, bool)
+  }
+  class ISettingsStorage {
+    <<interface>>
+    +Load() SettingsData
+    +Save(SettingsData)
+  }
+  class SettingId {
+    <<enumeration>>
+    Sound
+    Music
+    Haptics
+  }
+  class SettingChanged {
+    <<message>>
+    +SettingId Id
+    +bool Enabled
+  }
+  SettingsPopupController --> SettingsPopupView
+  SettingsPopupController --> ISettings
+  ISettings ..> SettingId
+  ISettings <|.. Settings
+  Settings --> ISettingsStorage
+  Settings ..> SettingChanged : publishes
+  ISettingsStorage <|.. PlayerPrefsSettingsStorage
+```
+
+- While the popup is open over a round, `LevelSceneController` sets `Time.timeScale` to 0. The opening chest freezes and then continues from the same point. The popup animates on unscaled time.
+- The time scale is restored when the popup closes and when the controller stops.
+- Leaving completes the round with `Left`. The opening is cancelled, the attempt is not spent, chest rewards already received stay.
+- All toggles are on by default and saved at once.
+
+## 9. Configs
+
+| Config | Content | Source |
+| --- | --- | --- |
+| Levels | `LevelData`: chests, attempts, chest rewards | `levels.json`, read by `ILevelSource` |
+| Chest opening | `OpeningSeconds` | ScriptableObject, `IConfigService` |
+| Level order | `HomeFromLevel` | ScriptableObject, `IConfigService` |
+| Level reward | list of reward definitions | ScriptableObject, `IConfigService` |
+| Default balances | balance per currency | ScriptableObject, `IConfigService` |
+
+All of them are loaded at bootstrap, so a round never waits for a config.
+
+## 10. Packages to add
+
+- `com.unity.ugui`: UI and TextMeshPro, not in the manifest yet.
+- `MessagePipe` and `MessagePipe.VContainer`.
+
+## 11. Trade-offs
+
+- **The opening is a controller, not a state.** Cancelling needs no rollback and there are fewer commands. In return, T and cancellation cannot be tested in the pure logic module; they are tested on the controllers.
+- **The animation decides when a chest is open.** What the player sees and what the game counts never differ. In return, the round depends on the view reporting the end of the animation.
+- **Pause through `Time.timeScale`.** One line stops animations, particles and delays. In return, everything that must run during the pause has to use unscaled time.

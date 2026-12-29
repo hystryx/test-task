@@ -11,3 +11,15 @@ _Avoid_: Core, gameplay
 **Meta**:
 The part of the game outside a round.
 _Avoid_: Menu, lobby
+
+**Wallet**:
+The player's balances, one per **Currency**.
+_Avoid_: Bank, inventory
+
+**Currency**:
+A kind of value the player collects, such as Coins or Gems.
+_Avoid_: Reward type, resource
+
+**Reward**:
+An amount of one **Currency** given to the player for winning a round.
+_Avoid_: Prize, loot

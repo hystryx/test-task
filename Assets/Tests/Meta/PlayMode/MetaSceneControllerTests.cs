@@ -193,6 +193,7 @@ namespace TreasureHunt.Meta.Tests
             var builder = new ContainerBuilder();
             builder.Register<ResourceAddresses>(Lifetime.Singleton);
             new MetaResourcesInstaller().Install(builder);
+            new CommonResourcesInstaller().Install(builder);
             return builder.Build().Resolve<ResourceAddresses>();
         }
 

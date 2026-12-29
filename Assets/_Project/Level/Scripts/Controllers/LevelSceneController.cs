@@ -39,9 +39,9 @@ namespace TreasureHunt.Level
     /// </summary>
     public sealed class LevelSceneController : ControllerWithResultBase<LevelSceneArgs, LevelResult>
     {
-        public const string Scene = "Assets/_Project/Level/Content/Scenes/Level.unity";
-        public const string Chest = "Assets/_Project/Level/Content/Prefabs/Chest.prefab";
-        private const string Screen = "Assets/_Project/Level/Content/Prefabs/LevelScreen.prefab";
+        public const string Scene = "Level/Scene";
+        public const string Chest = "Level/Chest";
+        internal const string Screen = "Level/Screen";
 
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;

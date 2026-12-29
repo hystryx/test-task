@@ -125,7 +125,7 @@ namespace TreasureHunt.Meta.Tests
 
         private IEnumerator Launch(MetaSceneArgs args)
         {
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaSceneController.Scene,
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(MetaResourcesInstaller.ScenePath,
                 new LoadSceneParameters(LoadSceneMode.Single));
 
             var builder = new ContainerBuilder();
@@ -188,13 +188,23 @@ namespace TreasureHunt.Meta.Tests
             public object GetValue(IObjectResolver resolver) => _factory;
         }
 
+        private static ResourceAddresses Addresses()
+        {
+            var builder = new ContainerBuilder();
+            builder.Register<ResourceAddresses>(Lifetime.Singleton);
+            new MetaResourcesInstaller().Install(builder);
+            return builder.Build().Resolve<ResourceAddresses>();
+        }
+
         private sealed class PrefabResources : IResourceService
         {
+            private readonly ResourceAddresses _addresses = Addresses();
+
             public bool KeepInstances { get; set; }
 
             public UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
             {
-                var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(key), parent);
+                var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(_addresses.Resolve(key)), parent);
                 return UniTask.FromResult<IResource<T>>(new Instance<T>(instance, KeepInstances));
             }
 

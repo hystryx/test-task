@@ -8,7 +8,7 @@ namespace TreasureHunt.Level
 {
     internal sealed class JsonLevelSource : ILevelSource
     {
-        internal const string Levels = "Assets/_Project/Level/Content/levels.json";
+        internal const string Levels = "Level/Levels";
 
         private readonly IResourceService _resources;
         private readonly LevelDataParser _parser = new();

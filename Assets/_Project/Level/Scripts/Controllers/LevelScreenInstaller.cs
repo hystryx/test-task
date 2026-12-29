@@ -15,17 +15,11 @@ namespace TreasureHunt.Level
             builder.Register<RoundScreen>(Lifetime.Scoped);
             builder.Register<EffectService>(Lifetime.Scoped);
             builder.Register<VisualCommandRunner>(Lifetime.Scoped);
-            builder.RegisterInstance(CreateVisualCommandMap());
-        }
-
-        private static VisualCommandMap CreateVisualCommandMap()
-        {
-            var map = new VisualCommandMap();
-            map.Bind<OpenChestCommand, OpenChestVisualController>();
-            map.Bind<SpendAttemptCommand, SpendAttemptVisualController>();
-            map.Bind<GrantRewardCommand, GrantRewardVisualController>();
-            map.Bind<FinishRoundCommand, FinishRoundVisualController>();
-            return map;
+            builder.Register<VisualCommandMap>(Lifetime.Scoped);
+            builder.BindVisual<OpenChestCommand, OpenChestVisualController>();
+            builder.BindVisual<SpendAttemptCommand, SpendAttemptVisualController>();
+            builder.BindVisual<GrantRewardCommand, GrantRewardVisualController>();
+            builder.BindVisual<FinishRoundCommand, FinishRoundVisualController>();
         }
     }
 }

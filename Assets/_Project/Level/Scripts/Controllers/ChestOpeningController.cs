@@ -13,7 +13,7 @@ namespace TreasureHunt.Level
     /// </summary>
     internal sealed class ChestOpeningController : ControllerWithResultBase<int, EmptyControllerResult>
     {
-        private const string LightEffect = "Assets/_Project/Level/Content/Prefabs/Effects/OpeningLight.prefab";
+        internal const string LightEffect = "Level/OpeningLight";
 
         private readonly IConfigService _config;
         private readonly EffectService _effects;

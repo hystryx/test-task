@@ -11,10 +11,17 @@ namespace TreasureHunt.ResourceLoading
 {
     internal sealed class AddressablesResourceService : IResourceService
     {
+        private readonly ResourceAddresses _addresses;
+
+        public AddressablesResourceService(ResourceAddresses addresses)
+        {
+            _addresses = addresses;
+        }
+
         public async UniTask<IResource<T>> LoadAssetAsync<T>(string key, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            var handle = Addressables.LoadAssetAsync<T>(key);
+            var handle = Addressables.LoadAssetAsync<T>(_addresses.Resolve(key));
             await WaitAsync(handle, ReleaseAsset, ct);
             return new Resource<T>(handle.Result, () => ReleaseAsset(handle));
         }
@@ -22,7 +29,7 @@ namespace TreasureHunt.ResourceLoading
         public async UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            var handle = Addressables.InstantiateAsync(key, parent);
+            var handle = Addressables.InstantiateAsync(_addresses.Resolve(key), parent);
             await WaitAsync(handle, ReleaseInstance, ct);
 
             var instance = handle.Result;
@@ -42,7 +49,7 @@ namespace TreasureHunt.ResourceLoading
         public async UniTask<IResource<T>> LoadSceneAsync<T>(string key, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            var handle = Addressables.LoadSceneAsync(key, LoadSceneMode.Additive);
+            var handle = Addressables.LoadSceneAsync(_addresses.Resolve(key), LoadSceneMode.Additive);
             await WaitAsync(handle, ReleaseScene, ct);
 
             foreach (var root in handle.Result.Scene.GetRootGameObjects())

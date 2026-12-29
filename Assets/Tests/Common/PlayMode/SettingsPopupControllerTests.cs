@@ -10,6 +10,7 @@ using TreasureHunt.ResourceLoading;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.TestTools;
+using VContainer;
 using Object = UnityEngine.Object;
 
 namespace TreasureHunt.Common.Tests.PlayMode
@@ -183,8 +184,17 @@ namespace TreasureHunt.Common.Tests.PlayMode
                         Config<SettingsPopupConfig>("{\"_animationSeconds\":0.15,\"_hiddenScale\":0.85}"));
         }
 
+        private static ResourceAddresses Addresses()
+        {
+            var builder = new ContainerBuilder();
+            builder.Register<ResourceAddresses>(Lifetime.Singleton);
+            new CommonResourcesInstaller().Install(builder);
+            return builder.Build().Resolve<ResourceAddresses>();
+        }
+
         private sealed class Resources : IResourceService
         {
+            private readonly ResourceAddresses _addresses = Addresses();
             private readonly bool _keep;
 
             public Resources(bool keep)
@@ -194,7 +204,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
 
             public async UniTask<IResource<T>> InstantiateAsync<T>(string key, Transform parent, CancellationToken ct)
             {
-                var instance = await Addressables.InstantiateAsync(key, parent).ToUniTask(cancellationToken: ct);
+                var instance = await Addressables.InstantiateAsync(_addresses.Resolve(key), parent).ToUniTask(cancellationToken: ct);
                 return new Instance<T>(instance, _keep);
             }
 

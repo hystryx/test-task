@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TreasureHunt.Common;
 using TreasureHunt.Config;
 using TreasureHunt.Level;
+using TreasureHunt.Meta;
 using TreasureHunt.ResourceLoading;
 using TreasureHunt.Wallet;
 using VContainer.Unity;
@@ -14,6 +15,9 @@ namespace TreasureHunt.App
         public static readonly IReadOnlyList<IInstaller> Global = new IInstaller[]
         {
             new ResourceLoadingInstaller(),
+            new CommonResourcesInstaller(),
+            new LevelResourcesInstaller(),
+            new MetaResourcesInstaller(),
             new ConfigInstaller(),
             new CommonConfigsInstaller(),
             new LevelConfigsInstaller(),

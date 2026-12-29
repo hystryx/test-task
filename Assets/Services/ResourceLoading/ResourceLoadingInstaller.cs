@@ -11,6 +11,7 @@ namespace TreasureHunt.ResourceLoading
     {
         public void Install(IContainerBuilder builder)
         {
+            builder.Register<ResourceAddresses>(Lifetime.Singleton);
             builder.Register<IResourceService, AddressablesResourceService>(Lifetime.Singleton);
         }
     }

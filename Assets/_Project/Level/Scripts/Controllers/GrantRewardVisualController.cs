@@ -11,8 +11,8 @@ namespace TreasureHunt.Level
     /// <summary>Flies a currency icon from the opened chest to its counter, which changes on arrival.</summary>
     internal sealed class GrantRewardVisualController : VisualCommandController<GrantRewardCommand>
     {
-        private const string TrailEffect = "Assets/_Project/Level/Content/Prefabs/Effects/FlyingReward.prefab";
-        private const string Icon = "Assets/_Project/Level/Content/Prefabs/FlyingRewardIcon.prefab";
+        internal const string TrailEffect = "Level/FlyingRewardTrail";
+        internal const string Icon = "Level/FlyingRewardIcon";
 
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;

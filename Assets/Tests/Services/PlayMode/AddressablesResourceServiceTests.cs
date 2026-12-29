@@ -19,7 +19,7 @@ namespace TreasureHunt.Services.Tests.PlayMode
     {
         private const string WrongKey = "Assets/_Project/Missing";
 
-        private readonly IResourceService _service = new AddressablesResourceService();
+        private readonly IResourceService _service = new AddressablesResourceService(new ResourceAddresses());
         private int _operationsBefore;
 
         [UnitySetUp]
@@ -31,9 +31,21 @@ namespace TreasureHunt.Services.Tests.PlayMode
         });
 
         [UnityTest]
+        public IEnumerator Load_ByABoundId_TakesTheAssetOfItsAddress() => UniTask.ToCoroutine(async () =>
+        {
+            var addresses = new ResourceAddresses();
+            addresses.Bind("chest", LevelResourcesInstaller.ChestPath);
+            var service = new AddressablesResourceService(addresses);
+
+            using var resource = await service.LoadAssetAsync<GameObject>("chest", CancellationToken.None);
+
+            Assert.IsNotNull(resource.Value);
+        });
+
+        [UnityTest]
         public IEnumerator Asset_LoadsAndIsReleasedByDispose() => Run(async () =>
         {
-            var resource = await _service.LoadAssetAsync<GameObject>(LevelSceneController.Chest, CancellationToken.None);
+            var resource = await _service.LoadAssetAsync<GameObject>(LevelResourcesInstaller.ChestPath, CancellationToken.None);
             Assert.IsNotNull(resource.Value);
             Assert.Greater(OperationCount(), _operationsBefore);
 
@@ -44,8 +56,8 @@ namespace TreasureHunt.Services.Tests.PlayMode
         [UnityTest]
         public IEnumerator Asset_SecondDisposeKeepsTheOtherOwnerLoaded() => Run(async () =>
         {
-            var first = await _service.LoadAssetAsync<GameObject>(LevelSceneController.Chest, CancellationToken.None);
-            var second = await _service.LoadAssetAsync<GameObject>(LevelSceneController.Chest, CancellationToken.None);
+            var first = await _service.LoadAssetAsync<GameObject>(LevelResourcesInstaller.ChestPath, CancellationToken.None);
+            var second = await _service.LoadAssetAsync<GameObject>(LevelResourcesInstaller.ChestPath, CancellationToken.None);
 
             first.Dispose();
             first.Dispose();
@@ -58,7 +70,7 @@ namespace TreasureHunt.Services.Tests.PlayMode
         [UnityTest]
         public IEnumerator Instance_IsDestroyedByDispose() => Run(async () =>
         {
-            var resource = await _service.InstantiateAsync<ChestView>(LevelSceneController.Chest, null, CancellationToken.None);
+            var resource = await _service.InstantiateAsync<ChestView>(LevelResourcesInstaller.ChestPath, null, CancellationToken.None);
             Assert.AreEqual(1, ChestCount());
 
             resource.Dispose();
@@ -68,7 +80,7 @@ namespace TreasureHunt.Services.Tests.PlayMode
         [UnityTest]
         public IEnumerator Instance_DisposeAfterTheObjectWasDestroyedReleasesTheAsset() => Run(async () =>
         {
-            var resource = await _service.InstantiateAsync<GameObject>(LevelSceneController.Chest, null, CancellationToken.None);
+            var resource = await _service.InstantiateAsync<GameObject>(LevelResourcesInstaller.ChestPath, null, CancellationToken.None);
             Object.Destroy(resource.Value);
             await UniTask.NextFrame();
 
@@ -79,7 +91,7 @@ namespace TreasureHunt.Services.Tests.PlayMode
         public IEnumerator Scene_LoadsAdditivelyAndIsUnloadedByDispose() => Run(async () =>
         {
             var scenes = SceneManager.sceneCount;
-            var resource = await _service.LoadSceneAsync<SceneRootView>(LevelSceneController.Scene, CancellationToken.None);
+            var resource = await _service.LoadSceneAsync<SceneRootView>(LevelResourcesInstaller.ScenePath, CancellationToken.None);
             Assert.IsNotNull(resource.Value);
             Assert.AreEqual(scenes + 1, SceneManager.sceneCount);
 
@@ -91,17 +103,17 @@ namespace TreasureHunt.Services.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator Asset_CancelledMidLoadThrowsAtOnceAndReleases() => Run(() =>
-            AssertCancelledAsync(ct => _service.LoadAssetAsync<GameObject>(LevelSceneController.Chest, ct)));
+            AssertCancelledAsync(ct => _service.LoadAssetAsync<GameObject>(LevelResourcesInstaller.ChestPath, ct)));
 
         [UnityTest]
         public IEnumerator Instance_CancelledMidLoadThrowsAtOnceAndReleases() => Run(() =>
-            AssertCancelledAsync(ct => _service.InstantiateAsync<ChestView>(LevelSceneController.Chest, null, ct)));
+            AssertCancelledAsync(ct => _service.InstantiateAsync<ChestView>(LevelResourcesInstaller.ChestPath, null, ct)));
 
         [UnityTest]
         public IEnumerator Scene_CancelledMidLoadThrowsAtOnceAndReleases() => Run(async () =>
         {
             var scenes = SceneManager.sceneCount;
-            await AssertCancelledAsync(ct => _service.LoadSceneAsync<SceneRootView>(LevelSceneController.Scene, ct));
+            await AssertCancelledAsync(ct => _service.LoadSceneAsync<SceneRootView>(LevelResourcesInstaller.ScenePath, ct));
             await SettleAsync();
             Assert.AreEqual(scenes, SceneManager.sceneCount);
         });
@@ -120,14 +132,14 @@ namespace TreasureHunt.Services.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator Instance_MissingComponentThrowsAndLeavesNothing() => Run(() =>
-            AssertFailsAsync(() => _service.InstantiateAsync<SceneRootView>(LevelSceneController.Chest, null,
+            AssertFailsAsync(() => _service.InstantiateAsync<SceneRootView>(LevelResourcesInstaller.ChestPath, null,
                 CancellationToken.None)));
 
         [UnityTest]
         public IEnumerator Scene_MissingComponentThrowsAndUnloads() => Run(async () =>
         {
             var scenes = SceneManager.sceneCount;
-            await AssertFailsAsync(() => _service.LoadSceneAsync<ChestView>(LevelSceneController.Scene, CancellationToken.None));
+            await AssertFailsAsync(() => _service.LoadSceneAsync<ChestView>(LevelResourcesInstaller.ScenePath, CancellationToken.None));
             await SettleAsync();
             Assert.AreEqual(scenes, SceneManager.sceneCount);
         });

@@ -479,6 +479,9 @@ classDiagram
 
 ## 9. Configs
 
+Addressable content is loaded by a resource id of the project, such as `Level/Chest`. The class that loads it declares the id; the installer of its module binds the id to the address with `builder.BindResource(id, address)`, the same way `BindConfig<TConfig>(path)` binds a config. The visual command controllers are bound to their commands in the same style, with `builder.BindVisual<TCommand, TController>()`.
+
+
 | Config | Content | Source |
 | --- | --- | --- |
 | Levels | `LevelData`: chests, attempts, chest rewards | `levels.json`, read by `ILevelSource` into `LevelDatabase` |

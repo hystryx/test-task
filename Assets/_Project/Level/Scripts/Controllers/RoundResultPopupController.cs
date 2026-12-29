@@ -10,8 +10,8 @@ namespace TreasureHunt.Level
     /// <summary>The win or loss popup of the phase in args. Completes when its button is pressed.</summary>
     internal sealed class RoundResultPopupController : ControllerWithResultBase<RoundPhase, LevelResult>
     {
-        private const string WinPopup = "Assets/_Project/Level/Content/Prefabs/WinPopup.prefab";
-        private const string LossPopup = "Assets/_Project/Level/Content/Prefabs/LossPopup.prefab";
+        internal const string WinPopup = "Level/WinPopup";
+        internal const string LossPopup = "Level/LossPopup";
 
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;

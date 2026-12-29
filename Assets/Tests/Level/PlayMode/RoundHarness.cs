@@ -59,6 +59,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
             var builder = new ContainerBuilder();
             new ResourceLoadingInstaller().Install(builder);
+            new LevelResourcesInstaller().Install(builder);
+            new CommonResourcesInstaller().Install(builder);
             builder.RegisterMessagePipe();
             var root = builder.Build();
             _scene = await root.Resolve<IResourceService>()

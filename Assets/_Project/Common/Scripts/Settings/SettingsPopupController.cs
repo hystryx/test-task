@@ -28,7 +28,7 @@ namespace TreasureHunt.Common
     /// </summary>
     public sealed class SettingsPopupController : ControllerWithResultBase<SettingsPopupArgs, SettingsPopupResult>
     {
-        private const string Popup = "Assets/_Project/Common/Content/Prefabs/SettingsPopup.prefab";
+        internal const string Popup = "Common/SettingsPopup";
 
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;

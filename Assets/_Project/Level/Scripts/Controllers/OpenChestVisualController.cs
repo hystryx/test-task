@@ -8,7 +8,7 @@ namespace TreasureHunt.Level
 {
     internal sealed class OpenChestVisualController : VisualCommandController<OpenChestCommand>
     {
-        private const string WinEffect = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
+        internal const string WinEffect = "Level/WinEffect";
 
         private readonly EffectService _effects;
         private readonly SceneRootView _scene;

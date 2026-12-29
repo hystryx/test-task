@@ -65,7 +65,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void Parse_RealFile_HasTenWinnableAndLosableLevels()
         {
-            var levels = new LevelDataParser().Parse(File.ReadAllText(JsonLevelSource.Levels));
+            var levels = new LevelDataParser().Parse(File.ReadAllText(LevelResourcesInstaller.LevelsPath));
 
             Assert.AreEqual(10, levels.Count);
             foreach (var level in levels)

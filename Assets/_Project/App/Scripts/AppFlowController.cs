@@ -58,7 +58,7 @@ namespace TreasureHunt.App
             var args = new MetaSceneArgs(_progress.Index + 1, _progress.Index < _levels.Count);
             // Leaving the method releases the scope and the scene, also on failure and cancellation.
             using var module = await ModuleScope.LoadAsync(_resources, _resolver, MetaSceneController.Scene, InstallerSets.Meta,
-                null, ct);
+                ct);
             _loadingScreen.Root.SetActive(false);
             await ExecuteAndWaitResultAsync<MetaSceneController, MetaSceneArgs, MetaResult>(args,
                 new ResolverControllerFactory(module.Resolver), ct);
@@ -74,11 +74,7 @@ namespace TreasureHunt.App
             Debug.Log($"Round started: level {number}, seed {seed}");
             var args = new LevelSceneArgs(_levels.Get(_progress.Index), number, homeAfterWin, seed);
             using var module = await ModuleScope.LoadAsync(_resources, _resolver, LevelSceneController.Scene, InstallerSets.Level,
-                builder =>
-                {
-                    builder.RegisterInstance(args);
-                    builder.RegisterInstance(args.Level);
-                }, ct);
+                ct);
             _loadingScreen.Root.SetActive(false);
             var result = await ExecuteAndWaitResultAsync<LevelSceneController, LevelSceneArgs, LevelResult>(args,
                 new ResolverControllerFactory(module.Resolver), ct);

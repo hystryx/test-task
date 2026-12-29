@@ -101,13 +101,13 @@ classDiagram
 
 After the last level Home shows a non-clickable Coming soon instead of the start button.
 
-**Scopes.** Registrations are VContainer `IInstaller` classes in the module that owns the part. `InstallerSets` holds them in order. The parent controller builds the scope of its child, registers next to the installers what exists only at run time, and runs the child with the factory of that scope.
+**Scopes.** Registrations are VContainer `IInstaller` classes in the module that owns the part. `InstallerSets` holds them in order. The parent controller builds the scope of its child, and runs the child with the factory of that scope.
 
 | Scope | Built by | Holds |
 | --- | --- | --- |
 | global | `RootController` | resources, configs |
 | app | `BootstrapController` | MessagePipe, wallet, settings, level progress, level source and database, loaded configs |
-| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also `LevelData`, the arguments with the seed, the logic and the visuals |
+| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also the logic and the visuals |
 
 The scene and the scope of a module are released before the next module starts, also on failure and cancellation. `AppSetupController` prepares the data parts (the wallet, the level database) before the flow starts.
 
@@ -148,7 +148,7 @@ classDiagram
   class RoundModel {
     +RoundState Current
     +Random Random
-    +RoundModel(LevelData, int seed)
+    ~Start(RoundState, Random)
     +Apply(commands) CommandChain
   }
   class RoundState {
@@ -185,6 +185,7 @@ classDiagram
   class GrantRewardCommand {
     +Reward Reward
   }
+  LevelSceneController --> RoundModel : creates the state from LevelData and the seed, starts it
   LevelInputController --> ChestOpeningController : 1 awaits
   LevelInputController --> RoundModel : 2 applies the commands
   LevelInputController --> IWallet : adds the rewards
@@ -229,7 +230,7 @@ sequenceDiagram
 - A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
 - The next chest can start opening while the visuals of the previous one are still playing.
 - `OpeningSeconds` of 0 or less opens the chest at once.
-- `RoundModel` makes one `Random` from the seed. It picks the winning chest and rolls the reward, so the same level, seed and order of chests give the same round.
+- `LevelSceneController` makes one `Random` from the seed, creates the initial `RoundState` and puts both into `RoundModel`. The `Random` picks the winning chest and rolls the reward, so the same level, seed and order of chests give the same round.
 
 ### Chains
 

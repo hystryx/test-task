@@ -8,7 +8,8 @@ namespace TreasureHunt.Level.Tests
         public void Apply_KeepsEarlierSnapshots()
         {
             var initial = new RoundState(new[] { ChestState.Closed, ChestState.Closed }, 1, 0, RoundPhase.Playing);
-            var model = new RoundModel(initial, new System.Random(0));
+            var model = new RoundModel();
+            model.Start(initial, new System.Random(0));
 
             var chain = model.Apply(new ICommand[] { new OpenChestCommand(0), new SpendAttemptCommand() });
 

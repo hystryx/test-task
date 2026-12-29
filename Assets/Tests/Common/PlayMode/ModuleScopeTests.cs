@@ -81,7 +81,7 @@ namespace TreasureHunt.Common.Tests.PlayMode
         }
 
         private UniTask<ModuleScope> LoadAsync(IInstaller installer, CancellationToken ct) =>
-            ModuleScope.LoadAsync(new Scenes(_root, _released), _parent, "scene", new[] { installer }, null, ct);
+            ModuleScope.LoadAsync(new Scenes(_root, _released), _parent, "scene", new[] { installer }, ct);
 
         private sealed class Tracked : IDisposable
         {

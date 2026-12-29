@@ -1,34 +1,22 @@
 using System;
 using System.Collections.Generic;
-using ZLinq;
 
 namespace TreasureHunt.Level
 {
     /// <summary>Holds the current state and changes it by applying commands.</summary>
     public sealed class RoundModel
     {
-        /// <summary>The same level, seed and order of opened chests give the same round.</summary>
-        public RoundModel(LevelData level, int seed) : this(level, new Random(seed))
-        {
-        }
+        /// <summary>Picks the winner and rolls every reward of the round. Null until the round has started.</summary>
+        public Random Random { get; private set; }
 
-        internal RoundModel(LevelData level, Random random)
-        {
-            Random = random;
-            Current = new RoundState(ValueEnumerable.Repeat(ChestState.Closed, level.Chests).ToArray(),
-                level.Attempts, random.Next(level.Chests), RoundPhase.Playing);
-        }
-
-        internal RoundModel(RoundState initial, Random random)
-        {
-            Random = random;
-            Current = initial;
-        }
-
-        /// <summary>Picks the winner and rolls every reward of the round.</summary>
-        public Random Random { get; }
-
+        /// <summary>Null until the round has started.</summary>
         public RoundState Current { get; private set; }
+
+        internal void Start(RoundState initial, Random random)
+        {
+            Current = initial;
+            Random = random;
+        }
 
         public CommandChain Apply(IReadOnlyList<ICommand> commands)
         {

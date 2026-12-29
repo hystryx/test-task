@@ -5,6 +5,8 @@ using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
 using TreasureHunt.Wallet;
 using UnityEngine;
+using ZLinq;
+using Random = System.Random;
 
 namespace TreasureHunt.Level
 {
@@ -63,6 +65,9 @@ namespace TreasureHunt.Level
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
+            var random = new Random(Args.Seed);
+            _model.Start(CreateState(Args.Level, random), random);
+
             var screen = await _resources.InstantiateAsync<LevelView>(Screen, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
@@ -97,6 +102,11 @@ namespace TreasureHunt.Level
             var phase = await _screen.Finished.Task.AttachExternalCancellation(ct);
             Complete(await ExecuteAndWaitResultAsync<RoundResultPopupController, RoundPhase, LevelResult>(phase, ct));
         }
+
+        /// <summary>The same level, seed and order of opened chests give the same round.</summary>
+        internal static RoundState CreateState(LevelData level, Random random) =>
+            new(ValueEnumerable.Repeat(ChestState.Closed, level.Chests).ToArray(), level.Attempts,
+                random.Next(level.Chests), RoundPhase.Playing);
 
         protected override void OnStop() => Time.timeScale = 1f;
 

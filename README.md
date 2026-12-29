@@ -17,6 +17,11 @@ Controllers Tree has no VContainer integration, so the project uses its own `ICo
 
 - **No pull requests.** Tasks are merged straight into `main`. This is not how it should be done: normally every change goes through a pull request with a review. The project is small and the time is limited, so the simpler way was chosen here.
 
+## Future work
+
+- **Commands that share resources.** A command may hold a resource while it runs, which blocks the other commands that need it. A command may also depend on other commands; the list of dependencies is passed with the request to run it. Today the visual commands run one by one.
+- TODO: a controller that is no longer actual when it starts should close itself at once, as part of its structure.
+
 ## AI usage
 
 ### What AI got wrong

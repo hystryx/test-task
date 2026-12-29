@@ -54,7 +54,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var level = new LevelData(chests, attempts);
             var state = new RoundState(Enumerable.Repeat(ChestState.Closed, chests).ToArray(), attempts, winningChest,
                 RoundPhase.Playing);
-            Model = new RoundModel(state, new System.Random(1));
+            Model = new RoundModel();
 
             var builder = new ContainerBuilder();
             new ResourceLoadingInstaller().Install(builder);
@@ -68,7 +68,6 @@ namespace TreasureHunt.Level.Tests.PlayMode
             _scope = root.CreateScope(scope =>
             {
                 scope.RegisterInstance(_scene.Value);
-                scope.RegisterInstance(level);
                 scope.RegisterInstance(Model);
                 scope.RegisterInstance(Config<LevelRewardConfig>("{\"_rewards\":[{\"CurrencyId\":\"coins\",\"MinAmount\":10,\"MaxAmount\":10}]}"));
                 scope.RegisterInstance<IWallet>(Wallet);
@@ -96,6 +95,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
                 return View != null && View.Chests != null;
             }, "No round screen");
             await UniTask.DelayFrame(2);
+            Model.Start(state, new System.Random(1));
         }
 
         public async UniTask StopAsync()

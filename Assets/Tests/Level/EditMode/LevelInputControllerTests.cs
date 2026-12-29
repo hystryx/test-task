@@ -221,7 +221,6 @@ namespace TreasureHunt.Level.Tests
             builder.RegisterInstance(Create<SceneRootView>());
             builder.RegisterInstance(new RoundScreen());
             builder.Register<EffectService>(Lifetime.Singleton);
-            builder.Register<VisualCommandRunner>(Lifetime.Singleton);
             _resolver = builder.Build();
 
             _stop = new CancellationTokenSource();

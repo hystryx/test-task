@@ -35,7 +35,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
         public LevelView View { get; private set; }
         public SceneRootView Scene => _scene.Value;
         public FakeWallet Wallet { get; } = new();
-        public VisualCommandRunner Runner => _scope.Resolve<VisualCommandRunner>();
+        public void Play(CommandChain chain) => _scope.Resolve<RoundScreen>().Chains.Writer.TryWrite(chain);
         public LevelResult? Result { get; private set; }
         /// <summary>"Started OpenChestCommand", "Skipped SpendAttemptCommand" and so on.</summary>
         public List<string> Messages { get; } = new();

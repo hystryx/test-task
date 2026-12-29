@@ -14,7 +14,6 @@ namespace TreasureHunt.Level
         {
             builder.Register<RoundScreen>(Lifetime.Scoped);
             builder.Register<EffectService>(Lifetime.Scoped);
-            builder.Register<VisualCommandRunner>(Lifetime.Scoped);
             builder.Register<VisualCommandMap>(Lifetime.Scoped);
             builder.BindVisual<OpenChestCommand, OpenChestVisualController>();
             builder.BindVisual<SpendAttemptCommand, SpendAttemptVisualController>();

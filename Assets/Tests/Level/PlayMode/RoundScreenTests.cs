@@ -137,8 +137,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
             // Two chains applied before either is shown.
             var first = Miss(0);
             var second = Miss(1);
-            _round.Runner.Play(first);
-            _round.Runner.Play(second);
+            _round.Play(first);
+            _round.Play(second);
             await Until(() => _round.Messages.Count(m => m == "Completed GrantRewardCommand") == 2);
 
             var attempts = _round.Messages.Where(m => m.EndsWith(nameof(SpendAttemptCommand))).ToArray();

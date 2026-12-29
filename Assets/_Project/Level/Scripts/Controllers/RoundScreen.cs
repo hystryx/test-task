@@ -14,6 +14,8 @@ namespace TreasureHunt.Level
         internal Dictionary<Currency, long> ShownBalances { get; } = new();
         /// <summary>The rewards of the chest revealed last.</summary>
         internal List<Reward> LastRewards { get; } = new();
+        /// <summary>The applied commands waiting to be shown.</summary>
+        internal Channel<CommandChain> Chains { get; } = Channel.CreateSingleConsumerUnbounded<CommandChain>();
         /// <summary>Set when the end of the round has been reached by the visuals.</summary>
         internal UniTaskCompletionSource<RoundPhase> Finished { get; } = new();
     }

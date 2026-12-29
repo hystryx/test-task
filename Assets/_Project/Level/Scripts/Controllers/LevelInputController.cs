@@ -15,18 +15,18 @@ namespace TreasureHunt.Level
     internal sealed class LevelInputController : ControllerBase<LevelView>
     {
         private readonly RoundModel _model;
-        private readonly VisualCommandRunner _runner;
+        private readonly RoundScreen _screen;
         private readonly IWallet _wallet;
         private readonly LevelData _level;
         private readonly LevelRewardConfig _levelReward;
         private Opening _opening;
 
         public LevelInputController(IControllerFactory controllerFactory, RoundModel model,
-            VisualCommandRunner runner, IWallet wallet, LevelData level, LevelRewardConfig levelReward)
+            RoundScreen screen, IWallet wallet, LevelData level, LevelRewardConfig levelReward)
             : base(controllerFactory)
         {
             _model = model;
-            _runner = runner;
+            _screen = screen;
             _wallet = wallet;
             _level = level;
             _levelReward = levelReward;
@@ -110,7 +110,7 @@ namespace TreasureHunt.Level
                 commands.Add(new FinishRoundCommand(RoundPhase.Lost));
             }
 
-            _runner.Play(_model.Apply(commands));
+            _screen.Chains.Writer.TryWrite(_model.Apply(commands));
         }
 
         private GrantRewardCommand Grant(IReadOnlyList<RewardDefinition> definitions)

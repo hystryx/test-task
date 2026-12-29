@@ -191,7 +191,7 @@ classDiagram
   LevelInputController --> IWallet : adds the rewards
   IWallet ..> Currency
   LevelInputController --> LevelRewardConfig
-  LevelInputController --> VisualCommandRunner : 3 plays the chain
+  LevelInputController --> VisualPlaybackController : 3 hands the chain over
   ChestOpeningController --> ChestOpeningConfig
   RoundModel --> RoundState
   RoundState --> ChestState
@@ -213,7 +213,7 @@ sequenceDiagram
   participant Input as LevelInputController
   participant Opening as ChestOpeningController
   participant Model as RoundModel
-  participant Runner as VisualCommandRunner
+  participant Playback as VisualPlaybackController
   Player->>Input: taps chest 1
   Input->>Opening: run for chest 1, wait
   Player->>Input: taps chest 2
@@ -222,7 +222,7 @@ sequenceDiagram
   Opening-->>Input: the animation has finished
   Input->>Model: Apply(commands)
   Model-->>Input: CommandChain
-  Input->>Runner: Play(chain)
+  Input->>Playback: CommandChain
 ```
 
 - `OpenChestAsync` cancels, waits, then builds the commands and applies them. `ChestOpeningController` only animates.
@@ -250,14 +250,14 @@ sequenceDiagram
 ```mermaid
 classDiagram
   direction TB
-  class VisualCommandRunner {
-    +Play(CommandChain)
-  }
   class VisualCommandMap {
     +Bind~TCommand, TController~()
   }
   class VisualPlaybackController {
-    runs the queue: only a controller can run a controller
+    plays the chains one by one
+  }
+  class RoundScreen {
+    +Channel~CommandChain~ Chains
   }
   class VisualCommandStartedMessage {
     <<message>>
@@ -290,12 +290,12 @@ classDiagram
     +RoundState Current
   }
   LevelSceneController --> VisualPlaybackController : runs
-  VisualPlaybackController --> VisualCommandRunner : starts its queue
-  VisualCommandRunner --> VisualCommandMap : how to launch a command
+  VisualPlaybackController --> RoundScreen : reads the chains
+  VisualPlaybackController --> VisualCommandMap : how to launch a command
   VisualCommandMap ..> VisualPlaybackController : launches through
   VisualPlaybackController --> VisualCommandController : runs one by one
-  VisualCommandRunner ..> VisualCommandStartedMessage : publishes
-  VisualCommandRunner ..> VisualCommandFinishedMessage : publishes
+  VisualPlaybackController ..> VisualCommandStartedMessage : publishes
+  VisualPlaybackController ..> VisualCommandFinishedMessage : publishes
   VisualCommandFinishedMessage --> VisualOutcome
   VisualCommandController --> VisualStates
   VisualCommandController <|-- OpenChestVisualController
@@ -323,8 +323,7 @@ A visual command calls `IsActual()` when it starts, not when it is queued:
 Each controller has the name of its command. When the end of the round has been shown, `LevelSceneController` runs `RoundResultPopupController` and completes with its result.
 
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
-- The runner holds the queue but is not a controller, so `VisualPlaybackController` runs the visual controllers for it.
-- The runner wraps every launch and publishes the messages. The commands know nothing about MessagePipe.
+- `LevelInputController` writes each applied chain to the channel of the round screen. `VisualPlaybackController` reads it, runs the visual controllers and publishes the messages. The commands know nothing about MessagePipe.
 - A skipped command publishes only `VisualCommandFinishedMessage`.
 - Gameplay does not depend on the messages. Sound and haptics subscribe to them.
 - The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
@@ -358,7 +357,7 @@ classDiagram
     +RectTransform Root
   }
   LevelSceneController --> LevelInputController
-  LevelSceneController --> VisualCommandRunner
+  LevelSceneController --> VisualPlaybackController
   LevelSceneController --> SafeAreaController
   LevelSceneController --> ChestLayoutController
   LevelInputController --> LevelView

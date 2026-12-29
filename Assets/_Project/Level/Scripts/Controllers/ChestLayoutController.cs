@@ -1,12 +1,14 @@
-using System.Buffers;
 using Playtika.Controllers;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Level
 {
     /// <summary>Fits the chest grid into LevelView.ChestArea once, when started.</summary>
     internal sealed class ChestLayoutController : ControllerBase<LevelView>
     {
+        private static readonly ObjectPool<Vector3[]> CornersPool = new(() => new Vector3[4]);
+
         private readonly ChestLayoutConfig _config;
 
         public ChestLayoutController(IControllerFactory controllerFactory, ChestLayoutConfig config)
@@ -18,10 +20,9 @@ namespace TreasureHunt.Level
         protected override void OnStart()
         {
             Canvas.ForceUpdateCanvases();
-            var corners = ArrayPool<Vector3>.Shared.Rent(4);
+            using var pooled = CornersPool.Get(out var corners);
             Args.ChestArea.GetWorldCorners(corners);
             var area = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-            ArrayPool<Vector3>.Shared.Return(corners);
 
             var count = Args.Chests.Count;
             var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.MaxScale);

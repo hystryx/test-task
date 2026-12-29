@@ -20,10 +20,10 @@ namespace TreasureHunt.Level
         private static VisualCommandMap CreateVisualCommandMap()
         {
             var map = new VisualCommandMap();
-            map.Bind<OpenChestCommand, RevealChestController>();
-            map.Bind<SpendAttemptCommand, UpdateAttemptsController>();
-            map.Bind<GrantRewardCommand, FlyRewardController>();
-            map.Bind<FinishRoundCommand, ShowRoundResultController>();
+            map.Bind<OpenChestCommand, OpenChestVisualController>();
+            map.Bind<SpendAttemptCommand, SpendAttemptVisualController>();
+            map.Bind<GrantRewardCommand, GrantRewardVisualController>();
+            map.Bind<FinishRoundCommand, FinishRoundVisualController>();
             return map;
         }
     }

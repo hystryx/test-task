@@ -77,12 +77,12 @@ namespace TreasureHunt.Level
 
             view.Chests = chests;
             view.Hud.LevelText.text = $"Level {Args.LevelNumber}";
-            view.Hud.AttemptsText.text = UpdateAttemptsController.Format(_model.Current.AttemptsLeft);
+            view.Hud.AttemptsText.text = SpendAttemptVisualController.Format(_model.Current.AttemptsLeft);
             view.Hud.SettingsButton.Listen(() => OpenSettingsAsync(ct).Forget()).AddDisposables(this);
 
             _screen.View = view;
             _screen.HomeAfterWin = Args.HomeAfterWin;
-            _screen.Keep = AddDisposable;
+            _screen.Owner = this;
             _screen.Finish = Complete;
             _screen.FitSafeArea = Execute<SafeAreaController, SafeAreaView>;
             foreach (var counter in view.Hud.Counters.Counters)

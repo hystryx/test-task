@@ -8,7 +8,7 @@ using ZLinq;
 namespace TreasureHunt.Level
 {
     /// <summary>Shows the win or loss popup. Its button completes the round screen.</summary>
-    internal sealed class ShowRoundResultController : VisualCommandController<FinishRoundCommand>
+    internal sealed class FinishRoundVisualController : VisualCommandController<FinishRoundCommand>
     {
         private const string WinPopup = "Assets/_Project/Level/Content/Prefabs/WinPopup.prefab";
         private const string LossPopup = "Assets/_Project/Level/Content/Prefabs/LossPopup.prefab";
@@ -17,7 +17,7 @@ namespace TreasureHunt.Level
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
 
-        public ShowRoundResultController(IControllerFactory controllerFactory, IResourceService resources,
+        public FinishRoundVisualController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene, RoundScreen screen) : base(controllerFactory)
         {
             _resources = resources;
@@ -32,19 +32,17 @@ namespace TreasureHunt.Level
             if (Command.Result == RoundPhase.Won)
             {
                 var popup = await _resources.InstantiateAsync<WinPopupView>(WinPopup, _scene.PopupRoot,
-                    ct);
-                _screen.Keep(popup);
+                    ct).AddDisposables(_screen.Owner);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
                 popup.Value.RewardText.text = Describe();
-                _screen.Keep(popup.Value.Button.Listen(() => _screen.Finish(LevelResult.Won)));
+                popup.Value.Button.Listen(() => _screen.Finish(LevelResult.Won)).AddDisposables(_screen.Owner);
                 _screen.FitSafeArea(popup.Value.SafeArea);
             }
             else
             {
                 var popup = await _resources.InstantiateAsync<LossPopupView>(LossPopup, _scene.PopupRoot,
-                    ct);
-                _screen.Keep(popup);
-                _screen.Keep(popup.Value.RetryButton.Listen(() => _screen.Finish(LevelResult.Lost)));
+                    ct).AddDisposables(_screen.Owner);
+                popup.Value.RetryButton.Listen(() => _screen.Finish(LevelResult.Lost)).AddDisposables(_screen.Owner);
                 _screen.FitSafeArea(popup.Value.SafeArea);
             }
         }

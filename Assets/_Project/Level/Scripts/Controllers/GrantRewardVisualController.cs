@@ -9,7 +9,7 @@ using ZLinq;
 namespace TreasureHunt.Level
 {
     /// <summary>Flies a currency icon from the opened chest to its counter, which changes on arrival.</summary>
-    internal sealed class FlyRewardController : VisualCommandController<GrantRewardCommand>
+    internal sealed class GrantRewardVisualController : VisualCommandController<GrantRewardCommand>
     {
         private const string TrailEffect = "Assets/_Project/Level/Content/Prefabs/Effects/FlyingReward.prefab";
         private const string Icon = "Assets/_Project/Level/Content/Prefabs/FlyingRewardIcon.prefab";
@@ -19,7 +19,7 @@ namespace TreasureHunt.Level
         private readonly RoundScreen _screen;
         private readonly RewardFlightConfig _config;
 
-        public FlyRewardController(IControllerFactory controllerFactory, IResourceService resources,
+        public GrantRewardVisualController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene, RoundScreen screen,
             RewardFlightConfig config) : base(controllerFactory)
         {
@@ -42,8 +42,7 @@ namespace TreasureHunt.Level
             }
 
             var trail = await _resources.InstantiateAsync<EffectView>(TrailEffect,
-                _scene.WorldRoot, ct);
-            _screen.Keep(trail);
+                _scene.WorldRoot, ct).AddDisposables(_screen.Owner);
 
             // The chain opened one chest: the one that differs from the state before the chain.
             var index = ValueEnumerable.Range(0, States.After.Chests.Count)

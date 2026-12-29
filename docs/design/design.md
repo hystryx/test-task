@@ -298,10 +298,10 @@ classDiagram
   VisualCommandRunner ..> VisualCommandFinishedMessage : publishes
   VisualCommandFinishedMessage --> VisualOutcome
   VisualCommandController --> VisualStates
-  VisualCommandController <|-- RevealChestController
-  VisualCommandController <|-- UpdateAttemptsController
-  VisualCommandController <|-- FlyRewardController
-  VisualCommandController <|-- ShowRoundResultController
+  VisualCommandController <|-- OpenChestVisualController
+  VisualCommandController <|-- SpendAttemptVisualController
+  VisualCommandController <|-- GrantRewardVisualController
+  VisualCommandController <|-- FinishRoundVisualController
 ```
 
 | State | Meaning |
@@ -315,10 +315,10 @@ A visual command calls `IsActual()` when it starts, not when it is queued:
 
 | Controller | Logic command | Plays when |
 | --- | --- | --- |
-| `RevealChestController` | `OpenChest` | the chest is the same in `Current` and `After` |
-| `UpdateAttemptsController` | `SpendAttempt` | `Current.AttemptsLeft` equals `After.AttemptsLeft`, otherwise a newer command shows it |
-| `FlyRewardController` | `GrantReward` | always, the reward is already in the wallet |
-| `ShowRoundResultController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
+| `OpenChestVisualController` | `OpenChest` | the chest is the same in `Current` and `After` |
+| `SpendAttemptVisualController` | `SpendAttempt` | `Current.AttemptsLeft` equals `After.AttemptsLeft`, otherwise a newer command shows it |
+| `GrantRewardVisualController` | `GrantReward` | always, the reward is already in the wallet |
+| `FinishRoundVisualController` | `FinishRound` | `Current.Phase` equals `After.Phase` |
 
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
 - The runner holds the queue but is not a controller, so `VisualPlaybackController` runs the visual controllers for it.
@@ -363,7 +363,7 @@ classDiagram
   ChestLayoutController --> LevelView
   SafeAreaController --> SafeAreaView
   LevelView --> ChestView
-  FlyRewardController --> FlyingRewardView : one per flight
+  GrantRewardVisualController --> FlyingRewardView : one per flight
 ```
 
 Views hold serialized references, no logic. They expose `Button` and `Toggle`; a controller subscribes with `Listen` and hands the subscription to `AddDisposable`. `ChestView` has no button and raises `Clicked`.

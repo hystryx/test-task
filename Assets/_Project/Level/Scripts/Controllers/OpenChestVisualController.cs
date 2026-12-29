@@ -7,7 +7,7 @@ using TreasureHunt.ResourceLoading;
 
 namespace TreasureHunt.Level
 {
-    internal sealed class RevealChestController : VisualCommandController<OpenChestCommand>
+    internal sealed class OpenChestVisualController : VisualCommandController<OpenChestCommand>
     {
         private const string WinEffect = "Assets/_Project/Level/Content/Prefabs/Effects/Win.prefab";
 
@@ -16,7 +16,7 @@ namespace TreasureHunt.Level
         private readonly RoundScreen _screen;
         private readonly ChestRevealConfig _config;
 
-        public RevealChestController(IControllerFactory controllerFactory, IResourceService resources,
+        public OpenChestVisualController(IControllerFactory controllerFactory, IResourceService resources,
             SceneRootView scene, RoundScreen screen,
             ChestRevealConfig config) : base(controllerFactory)
         {
@@ -38,8 +38,7 @@ namespace TreasureHunt.Level
             if (winning)
             {
                 var effect = await _resources.InstantiateAsync<EffectView>(WinEffect, _scene.WorldRoot,
-                    ct);
-                _screen.Keep(effect);
+                    ct).AddDisposables(_screen.Owner);
                 effect.Value.PlaceAt(chest.transform);
             }
 

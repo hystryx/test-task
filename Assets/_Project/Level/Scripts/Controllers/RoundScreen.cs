@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Wallet;
 
@@ -14,8 +15,8 @@ namespace TreasureHunt.Level
         internal Dictionary<Currency, long> ShownBalances { get; } = new();
         /// <summary>The rewards of the chest revealed last.</summary>
         internal List<Reward> LastRewards { get; } = new();
-        /// <summary>Releases the resource when the round screen stops.</summary>
-        internal Action<IDisposable> Keep { get; set; }
+        /// <summary>The round screen: it disposes what has to outlive a visual controller.</summary>
+        internal ControllerBase Owner { get; set; }
         /// <summary>Keeps a popup inside the safe area as long as the round screen lives.</summary>
         internal Action<SafeAreaView> FitSafeArea { get; set; }
         /// <summary>Completes the round screen.</summary>

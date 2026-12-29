@@ -4,11 +4,11 @@ using Playtika.Controllers;
 
 namespace TreasureHunt.Level
 {
-    internal sealed class UpdateAttemptsController : VisualCommandController<SpendAttemptCommand>
+    internal sealed class SpendAttemptVisualController : VisualCommandController<SpendAttemptCommand>
     {
         private readonly RoundScreen _screen;
 
-        public UpdateAttemptsController(IControllerFactory controllerFactory, RoundScreen screen)
+        public SpendAttemptVisualController(IControllerFactory controllerFactory, RoundScreen screen)
             : base(controllerFactory)
         {
             _screen = screen;

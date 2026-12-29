@@ -9,9 +9,6 @@ namespace TreasureHunt.Level
     /// <summary>The win or loss popup of the phase in args. Completes when its button is pressed.</summary>
     internal sealed class RoundResultPopupController : ControllerWithResultBase<RoundPhase, LevelResult>
     {
-        internal const string WinPopup = "Level/WinPopup";
-        internal const string LossPopup = "Level/LossPopup";
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -30,7 +27,7 @@ namespace TreasureHunt.Level
             LevelResult result;
             if (Args == RoundPhase.Won)
             {
-                var popup = await _resources.InstantiateAsync<WinPopupView>(WinPopup, _scene.PopupRoot, ct)
+                var popup = await _resources.InstantiateAsync<WinPopupView>(LevelResources.WinPopup, _scene.PopupRoot, ct)
                     .AddDisposables(this);
                 popup.Value.ButtonText.text = _screen.HomeAfterWin ? "Home" : "Continue";
                 popup.Value.RewardText.text = $"+{_screen.Won.Amount} {_screen.Won.Currency.Name}";
@@ -45,7 +42,7 @@ namespace TreasureHunt.Level
             }
             else
             {
-                var popup = await _resources.InstantiateAsync<LossPopupView>(LossPopup, _scene.PopupRoot, ct)
+                var popup = await _resources.InstantiateAsync<LossPopupView>(LevelResources.LossPopup, _scene.PopupRoot, ct)
                     .AddDisposables(this);
                 popup.Value.RetryButton.Subscribe(() => pressed.TrySetResult()).AddDisposables(this);
                 result = LevelResult.Lost;

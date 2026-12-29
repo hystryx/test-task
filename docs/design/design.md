@@ -53,6 +53,7 @@ classDiagram
   }
   class LevelDatabase {
     +int Count
+    +LoadAsync(CancellationToken) UniTask
     +Get(int index) LevelData
   }
   class ILevelSource {
@@ -101,13 +102,13 @@ classDiagram
 
 After the last level Home shows a non-clickable Coming soon instead of the start button.
 
-**Scopes.** Registrations are VContainer `IInstaller` classes in the module that owns the part. `InstallerSets` holds them in order. The parent controller builds the scope of its child, registers next to the installers what exists only at run time, and runs the child with the factory of that scope.
+**Scopes.** Registrations are VContainer `IInstaller` classes in the module that owns the part. `InstallerSets` holds them in order. The parent controller builds the scope of its child, and runs the child with the factory of that scope.
 
 | Scope | Built by | Holds |
 | --- | --- | --- |
 | global | `RootController` | resources, configs |
 | app | `BootstrapController` | MessagePipe, wallet, settings, level progress, level source and database, loaded configs |
-| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also `LevelData`, the arguments with the seed, the logic and the visuals |
+| meta, level | `AppFlowController` through `ModuleScope` | the scene root; in a round also the logic and the visuals |
 
 The scene and the scope of a module are released before the next module starts, also on failure and cancellation. `AppSetupController` prepares the data parts (the wallet, the level database) before the flow starts.
 
@@ -123,7 +124,7 @@ The level index is saved through `ILevelProgressStorage` on every change.
 classDiagram
   direction TB
   class LevelInputController {
-    -OpenChestAsync(int chestIndex) UniTask
+    ~OpenChestAsync(int chest) UniTask
   }
   class ChestOpeningController {
     args int ChestIndex
@@ -148,7 +149,7 @@ classDiagram
   class RoundModel {
     +RoundState Current
     +Random Random
-    +RoundModel(LevelData, int seed)
+    ~Start(RoundState, Random)
     +Apply(commands) CommandChain
   }
   class RoundState {
@@ -182,15 +183,24 @@ classDiagram
     <<interface>>
     +Apply(RoundState) RoundState
   }
+  class OpenChestCommand {
+    +int ChestIndex
+    +Reward? Content
+  }
   class GrantRewardCommand {
     +Reward Reward
   }
+  class RoundScreen {
+    +Channel~CommandChain~ Chains
+  }
+  LevelSceneController --> RoundModel : creates the state from LevelData and the seed, starts it
   LevelInputController --> ChestOpeningController : 1 awaits
   LevelInputController --> RoundModel : 2 applies the commands
   LevelInputController --> IWallet : adds the rewards
   IWallet ..> Currency
   LevelInputController --> LevelRewardConfig
-  LevelInputController --> VisualPlaybackController : 3 hands the chain over
+  LevelInputController --> RoundScreen : 3 writes the chain
+  VisualPlaybackController --> RoundScreen : reads the chains
   ChestOpeningController --> ChestOpeningConfig
   RoundModel --> RoundState
   RoundState --> ChestState
@@ -211,6 +221,7 @@ sequenceDiagram
   actor Player
   participant Input as LevelInputController
   participant Opening as ChestOpeningController
+  participant Wallet as IWallet
   participant Model as RoundModel
   participant Playback as VisualPlaybackController
   Player->>Input: taps chest 1
@@ -219,9 +230,12 @@ sequenceDiagram
   Input-xOpening: cancel, chest 1 closes
   Input->>Opening: run for chest 2, wait
   Opening-->>Input: the animation has finished
+  opt chest 2 is the winning one
+    Input->>Wallet: Add(reward)
+  end
   Input->>Model: Apply(commands)
   Model-->>Input: CommandChain
-  Input->>Playback: CommandChain
+  Input->>Playback: CommandChain, through the channel of RoundScreen
 ```
 
 - `OpenChestAsync` cancels, waits, then builds the commands and applies them. `ChestOpeningController` only animates.
@@ -229,7 +243,7 @@ sequenceDiagram
 - A tap on the chest that is already opening, on an open chest or after the round has ended does nothing.
 - The next chest can start opening while the visuals of the previous one are still playing.
 - `OpeningSeconds` of 0 or less opens the chest at once.
-- `RoundModel` makes one `Random` from the seed. It picks the winning chest and rolls the reward, so the same level, seed and order of chests give the same round.
+- `LevelSceneController` makes one `Random` from the seed, creates the initial `RoundState` and puts both into `RoundModel`. The `Random` picks the winning chest and rolls the reward, so the same level, seed and order of chests give the same round.
 
 ### Chains
 
@@ -324,7 +338,7 @@ Each controller has the name of its command. When the end of the round has been 
 - The engine is in `Level/Scripts/Visuals`, the controllers of the single commands in `Level/Scripts/Controllers`.
 - `LevelInputController` writes each applied chain to the channel of the round screen. `VisualPlaybackController` reads it, runs the visual controllers and publishes the messages. The commands know nothing about MessagePipe.
 - A skipped command publishes only `VisualCommandFinishedMessage`.
-- Gameplay does not depend on the messages. Sound and haptics subscribe to them.
+- Gameplay does not depend on the messages. Sound and haptics are to subscribe to them; nothing does yet.
 - The counters in the round change when the reward reaches them, on Home at once with `BalanceChangedMessage`.
 
 ## 6. View
@@ -341,6 +355,7 @@ classDiagram
     +Button Button
     +Animator Animator
     +Transform RewardOrigin
+    +SpriteRenderer[] Contents
   }
   class SafeAreaRoot {
     keeps its rect inside Screen.safeArea

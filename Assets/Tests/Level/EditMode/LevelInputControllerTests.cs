@@ -163,8 +163,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void InitialState_IsClosedWithARandomWinner()
         {
-            var state = new RoundModel(new LevelData(3, 2), new FixedRandom(1, 0))
-                .Current;
+            var state = LevelSceneController.CreateState(new LevelData(3, 2), new FixedRandom(1, 0));
 
             Assert.AreEqual(1, state.WinningChest);
             AssertState(state, 2, RoundPhase.Playing, ChestState.Closed, ChestState.Closed, ChestState.Closed);
@@ -187,7 +186,8 @@ namespace TreasureHunt.Level.Tests
         {
             Stop();
             _played.Clear();
-            Launch(new RoundModel(level, seed), level);
+            var random = new Random(seed);
+            Launch(Model(LevelSceneController.CreateState(level, random), random), level);
             var winner = _model.Current.WinningChest;
             for (var i = 0; i < level.Chests; i++)
             {
@@ -202,7 +202,14 @@ namespace TreasureHunt.Level.Tests
         {
             var level = new LevelData(3, attempts);
             var state = new RoundState(new ChestState[3], attempts, Winner, RoundPhase.Playing);
-            Launch(new RoundModel(state, random ?? new FixedRandom(0, 0)), level);
+            Launch(Model(state, random ?? new FixedRandom(0, 0)), level);
+        }
+
+        private static RoundModel Model(RoundState state, Random random)
+        {
+            var model = new RoundModel();
+            model.Start(state, random);
+            return model;
         }
 
         private void Launch(RoundModel model, LevelData level)
@@ -221,7 +228,6 @@ namespace TreasureHunt.Level.Tests
             var builder = new ContainerBuilder();
             builder.RegisterMessagePipe();
             builder.RegisterInstance(model);
-            builder.RegisterInstance(level);
             builder.RegisterInstance(Config<LevelRewardConfig>(
                 "{\"_rewards\":[{\"CurrencyId\":\"" + _rewardCurrency + "\",\"MinAmount\":1,\"MaxAmount\":3}]}"));
             builder.RegisterInstance<IWallet>(_wallet);

@@ -5,6 +5,8 @@ using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
 using TreasureHunt.Wallet;
 using UnityEngine;
+using ZLinq;
+using Random = System.Random;
 
 namespace TreasureHunt.Level
 {
@@ -39,10 +41,6 @@ namespace TreasureHunt.Level
     /// </summary>
     public sealed class LevelSceneController : ControllerWithResultBase<LevelSceneArgs, LevelResult>
     {
-        public const string Scene = "Level/Scene";
-        public const string Chest = "Level/Chest";
-        internal const string Screen = "Level/Screen";
-
         private readonly IResourceService _resources;
         private readonly SceneRootView _scene;
         private readonly RoundModel _model;
@@ -63,14 +61,17 @@ namespace TreasureHunt.Level
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            var screen = await _resources.InstantiateAsync<LevelView>(Screen, _scene.ScreenRoot,
+            var random = new Random(Args.Seed);
+            _model.Start(CreateState(Args.Level, random), random);
+
+            var screen = await _resources.InstantiateAsync<LevelView>(LevelResources.LevelScreen, _scene.ScreenRoot,
                 ct).AddDisposables(this);
             var view = screen.Value;
 
             var chests = new ChestView[Args.Level.Chests];
             for (var i = 0; i < chests.Length; i++)
             {
-                var chest = await _resources.InstantiateAsync<ChestView>(Chest, _scene.WorldRoot,
+                var chest = await _resources.InstantiateAsync<ChestView>(LevelResources.Chest, _scene.WorldRoot,
                     ct).AddDisposables(this);
                 chests[i] = chest.Value;
             }
@@ -96,6 +97,11 @@ namespace TreasureHunt.Level
             var phase = await _screen.Finished.Task.AttachExternalCancellation(ct);
             Complete(await ExecuteAndWaitResultAsync<RoundResultPopupController, RoundPhase, LevelResult>(phase, ct));
         }
+
+        /// <summary>The same level, seed and order of opened chests give the same round.</summary>
+        internal static RoundState CreateState(LevelData level, Random random) =>
+            new(ValueEnumerable.Repeat(ChestState.Closed, level.Chests).ToArray(), level.Attempts,
+                random.Next(level.Chests), RoundPhase.Playing);
 
         protected override void OnStop() => Time.timeScale = 1f;
 

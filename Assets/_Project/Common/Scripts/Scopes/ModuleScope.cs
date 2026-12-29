@@ -21,10 +21,8 @@ namespace TreasureHunt.Common
 
         public IObjectResolver Resolver { get; }
 
-        /// <param name="instances">Registers what exists only at run time, next to the installers.</param>
         public static async UniTask<ModuleScope> LoadAsync(IResourceService resources, IObjectResolver parent,
-            string sceneKey, IEnumerable<IInstaller> installers, Action<IContainerBuilder> instances,
-            CancellationToken ct)
+            string sceneKey, IEnumerable<IInstaller> installers, CancellationToken ct)
         {
             var scene = await resources.LoadSceneAsync<SceneRootView>(sceneKey, ct);
             try
@@ -32,7 +30,6 @@ namespace TreasureHunt.Common
                 var resolver = parent.CreateScope(builder =>
                 {
                     builder.RegisterInstance(scene.Value);
-                    instances?.Invoke(builder);
                     foreach (var installer in installers)
                     {
                         installer.Install(builder);

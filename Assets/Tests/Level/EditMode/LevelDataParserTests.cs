@@ -6,6 +6,7 @@ namespace TreasureHunt.Level.Tests
 {
     public sealed class LevelDataParserTests
     {
+        private const string LevelsPath = "Assets/_Project/Level/Content/levels.json";
         private const string Valid = "{\"chests\":3,\"attempts\":2}";
 
         [Test]
@@ -51,7 +52,7 @@ namespace TreasureHunt.Level.Tests
         [Test]
         public void Parse_RealFile_HasTenWinnableAndLosableLevels()
         {
-            var levels = new LevelDataParser().Parse(File.ReadAllText(LevelResourcesInstaller.LevelsPath));
+            var levels = new LevelDataParser().Parse(File.ReadAllText(LevelsPath));
 
             Assert.AreEqual(10, levels.Count);
             foreach (var level in levels)

@@ -7,11 +7,12 @@ namespace TreasureHunt.Common
     /// <summary>The addresses behind the resource ids of the module.</summary>
     public sealed class CommonResourcesInstaller : IInstaller
     {
-        public const string SettingsPopupPath = "Assets/_Project/Common/Content/Prefabs/SettingsPopup.prefab";
+        private const string Content = "Assets/_Project/Common/Content/";
 
         public void Install(IContainerBuilder builder)
         {
-            builder.BindResource(SettingsPopupController.Popup, SettingsPopupPath);
+            builder
+                .BindResource(CommonResources.SettingsPopup, Content + "Prefabs/SettingsPopup.prefab");
         }
     }
 }

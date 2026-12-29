@@ -8,10 +8,6 @@ namespace TreasureHunt.Level
 {
     internal sealed class OpenChestVisualController : VisualCommandController<OpenChestCommand>
     {
-        internal const string WinEffect = "Level/WinEffect";
-        internal const string DustEffect = "Level/DustEffect";
-        internal const string SpidersEffect = "Level/SpidersEffect";
-
         private readonly EffectService _effects;
         private readonly SceneRootView _scene;
         private readonly RoundScreen _screen;
@@ -47,7 +43,8 @@ namespace TreasureHunt.Level
             }
 
             // Something comes out of an empty chest too: spiders or dust.
-            var effect = winning ? WinEffect : UnityEngine.Random.value < 0.5f ? SpidersEffect : DustEffect;
+            var effect = winning ? LevelResources.WinEffect
+                : UnityEngine.Random.value < 0.5f ? LevelResources.SpidersEffect : LevelResources.DustEffect;
             await _effects.PlayAsync(effect, _scene.WorldRoot, chest.transform, ct)
                 .AddDisposables(this);
 

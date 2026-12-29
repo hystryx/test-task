@@ -33,7 +33,8 @@ namespace TreasureHunt.Level.Tests.PlayMode
         /// <param name="bottom">Home indicator inset, pixels.</param>
         [UnityTest]
         public IEnumerator ChestsFitTheArea(
-            [Values("9x16:1080:1920:0:0", "notch:1080:2340:130:100", "9x21:1080:2520:0:0", "3x4:1536:2048:0:0")]
+            [Values("9x16:1080:1920:0:0", "notch:1080:2340:130:100", "island:1179:2556:177:102",
+                "9x21:1080:2520:120:100", "3x4:1536:2048:48:40")]
             string screen,
             [Values(3, 12)] int chests) => UniTask.ToCoroutine(async () =>
         {
@@ -61,6 +62,12 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Physics2D.SyncTransforms();
             var bounds = _round.View.Chests.Select(chest => chest.GetComponent<Collider2D>().bounds).ToArray();
             Screenshot.Save(camera, _target, $"{parts[0]}-{chests}");
+
+            foreach (var chest in bounds)
+            {
+                Assert.GreaterOrEqual(camera.WorldToScreenPoint(chest.min).y, bottom, "Under the home indicator");
+                Assert.LessOrEqual(camera.WorldToScreenPoint(chest.max).y, height - top, "Under the cutout");
+            }
 
             foreach (var chest in bounds)
             {

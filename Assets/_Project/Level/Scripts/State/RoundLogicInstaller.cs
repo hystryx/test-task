@@ -3,14 +3,12 @@ using VContainer.Unity;
 
 namespace TreasureHunt.Level
 {
-    /// <summary>Level scope. Needs registered LevelData and LevelSceneArgs.</summary>
+    /// <summary>Level scope. LevelSceneController starts the round of the model.</summary>
     public sealed class RoundLogicInstaller : IInstaller
     {
         public void Install(IContainerBuilder builder)
         {
-            builder.Register(
-                resolver => new RoundModel(resolver.Resolve<LevelData>(), resolver.Resolve<LevelSceneArgs>().Seed),
-                Lifetime.Scoped);
+            builder.Register<RoundModel>(Lifetime.Scoped);
         }
     }
 }

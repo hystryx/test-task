@@ -18,7 +18,7 @@ namespace TreasureHunt.Level.Tests
             var levels = source.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
 
             Assert.AreEqual(1, levels.Count);
-            Assert.AreEqual(JsonLevelSource.Levels, resources.Key);
+            Assert.AreEqual(LevelResources.Levels, resources.Key);
             Assert.IsTrue(resources.Released);
         }
 

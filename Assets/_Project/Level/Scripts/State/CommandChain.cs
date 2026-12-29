@@ -2,6 +2,11 @@ using System.Collections.Generic;
 
 namespace TreasureHunt.Level
 {
+    public interface ICommand
+    {
+        RoundState Apply(RoundState state);
+    }
+
     public sealed class AppliedCommand
     {
         public AppliedCommand(ICommand command, RoundState before, RoundState after)

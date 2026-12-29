@@ -22,8 +22,7 @@ namespace TreasureHunt.App
 
         protected override async UniTask OnFlowAsync(CancellationToken ct)
         {
-            await _wallet.InitializeAsync(ct);
-            await _levels.LoadAsync(ct);
+            await UniTask.WhenAll(_wallet.InitializeAsync(ct), _levels.LoadAsync(ct));
             Complete();
         }
     }

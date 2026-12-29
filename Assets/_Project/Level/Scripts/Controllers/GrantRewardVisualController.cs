@@ -43,16 +43,20 @@ namespace TreasureHunt.Level
                 .First(i => States.Initial.Chests[i] != States.After.Chests[i]);
             var chest = _screen.View.Chests[index];
             // Disposed with this controller: the trail stops emitting and fades on its own.
-            var trail = await _effects.PlayAsync(LevelResources.FlyingRewardTrail, _scene.WorldRoot, chest.transform, ct)
-                .AddDisposables(this);
+            var (trail, icon) = await UniTask.WhenAll(
+                _effects.PlayAsync(LevelResources.FlyingRewardTrail, _scene.WorldRoot, chest.transform, ct)
+                    .AddDisposables(this),
+                _resources.InstantiateAsync<FlyingRewardView>(LevelResources.FlyingRewardIcon, _scene.RewardRoot, ct)
+                    .AddDisposables(this));
 
             // Released on arrival, and on cancel too.
-            using (var icon = await _resources.InstantiateAsync<FlyingRewardView>(LevelResources.FlyingRewardIcon,
-                       _scene.RewardRoot, ct))
+            using (icon)
             {
                 var rect = icon.Value.Root;
                 rect.sizeDelta = new Vector2(_config.IconSize, _config.IconSize);
                 icon.Value.Icon.sprite = counter.Icon.sprite;
+                // Off in the prefab: the icon may be loaded before the trail and must not show until then.
+                icon.Value.Icon.enabled = true;
 
                 var from = chest.RewardOrigin.position;
                 var to = counter.Icon.transform;

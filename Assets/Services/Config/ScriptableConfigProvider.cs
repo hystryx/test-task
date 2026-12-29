@@ -4,7 +4,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using TreasureHunt.ResourceLoading;
 using UnityEngine;
-using ZLinq;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Config
 {
@@ -27,8 +27,17 @@ namespace TreasureHunt.Config
         public async UniTask<TConfig> LoadAsync<TConfig>(CancellationToken ct) where TConfig : ScriptableObject =>
             (TConfig)await LoadAsync<TConfig>(typeof(TConfig), ct);
 
-        public UniTask PreloadAsync(CancellationToken ct) =>
-            UniTask.WhenAll(_paths.Types.AsValueEnumerable().Select(type => PreloadAsync(type, ct)).ToArray());
+        public UniTask PreloadAsync(CancellationToken ct)
+        {
+            // WhenAll copies the tasks at once, so the list is free again right after the call.
+            using var pooled = ListPool<UniTask>.Get(out var loading);
+            foreach (var type in _paths.Types)
+            {
+                loading.Add(PreloadAsync(type, ct));
+            }
+
+            return UniTask.WhenAll(loading);
+        }
 
         private async UniTask PreloadAsync(Type configType, CancellationToken ct)
         {

@@ -1,10 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Playtika.Controllers;
 using TreasureHunt.Common;
 using TreasureHunt.Wallet;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Level
 {
@@ -94,7 +94,9 @@ namespace TreasureHunt.Level
             var won = chest == state.WinningChest;
             // Only the winning chest holds anything.
             Reward? content = won ? GiveReward() : null;
-            var commands = new List<ICommand> { new OpenChestCommand(chest, content), new SpendAttemptCommand() };
+            using var pooled = ListPool<ICommand>.Get(out var commands);
+            commands.Add(new OpenChestCommand(chest, content));
+            commands.Add(new SpendAttemptCommand());
             if (content.HasValue)
             {
                 commands.Add(new GrantRewardCommand(content.Value));

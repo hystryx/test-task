@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Common
 {
@@ -47,7 +48,8 @@ namespace TreasureHunt.Common
 
         public void Save(IReadOnlyDictionary<SettingId, bool> saved)
         {
-            var data = new SaveData();
+            using var pooled = ListPool<Entry>.Get(out var entries);
+            var data = new SaveData { Entries = entries };
             foreach (var pair in saved)
             {
                 data.Entries.Add(new Entry { Id = pair.Key.ToString(), Enabled = pair.Value });
@@ -60,7 +62,7 @@ namespace TreasureHunt.Common
         [Serializable]
         private sealed class SaveData
         {
-            public List<Entry> Entries = new();
+            public List<Entry> Entries;
         }
 
         [Serializable]

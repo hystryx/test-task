@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Wallet
 {
@@ -45,7 +46,8 @@ namespace TreasureHunt.Wallet
         public UniTask SaveAsync(IReadOnlyDictionary<string, long> balances, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            var save = new Save();
+            using var pooled = ListPool<Entry>.Get(out var entries);
+            var save = new Save { Entries = entries };
             foreach (var pair in balances)
             {
                 save.Entries.Add(new Entry { CurrencyId = pair.Key, Balance = pair.Value });
@@ -58,7 +60,7 @@ namespace TreasureHunt.Wallet
         [Serializable]
         private sealed class Save
         {
-            public List<Entry> Entries = new();
+            public List<Entry> Entries;
         }
 
         [Serializable]

@@ -5,6 +5,7 @@ using TreasureHunt.Common;
 using TreasureHunt.ResourceLoading;
 using TreasureHunt.Wallet;
 using UnityEngine;
+using UnityEngine.Pool;
 using ZLinq;
 using Random = System.Random;
 
@@ -64,16 +65,30 @@ namespace TreasureHunt.Level
             var random = new Random(Args.Seed);
             _model.Start(CreateState(Args.Level, random), random);
 
-            var screen = await _resources.InstantiateAsync<LevelView>(LevelResources.LevelScreen, _scene.ScreenRoot,
-                ct).AddDisposables(this);
-            var view = screen.Value;
+            var screenLoading = _resources
+                .InstantiateAsync<LevelView>(LevelResources.LevelScreen, _scene.ScreenRoot, ct)
+                .AddDisposables(this);
+            UniTask<IResource<ChestView>[]> chestsLoading;
+            // WhenAll copies the tasks at once, so the list is free again right after the call.
+            using (ListPool<UniTask<IResource<ChestView>>>.Get(out var loading))
+            {
+                for (var i = 0; i < Args.Level.Chests; i++)
+                {
+                    loading.Add(_resources.InstantiateAsync<ChestView>(LevelResources.Chest, _scene.WorldRoot, ct)
+                        .AddDisposables(this));
+                }
 
-            var chests = new ChestView[Args.Level.Chests];
+                chestsLoading = UniTask.WhenAll(loading);
+            }
+
+            var (screen, loaded) = await UniTask.WhenAll(screenLoading, chestsLoading);
+            var view = screen.Value;
+            var chests = new ChestView[loaded.Length];
             for (var i = 0; i < chests.Length; i++)
             {
-                var chest = await _resources.InstantiateAsync<ChestView>(LevelResources.Chest, _scene.WorldRoot,
-                    ct).AddDisposables(this);
-                chests[i] = chest.Value;
+                chests[i] = loaded[i].Value;
+                // The loads may finish in any order.
+                chests[i].transform.SetAsLastSibling();
             }
 
             view.Chests = chests;

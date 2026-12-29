@@ -167,7 +167,7 @@ namespace TreasureHunt.Wallet.Tests
 
             public UniTask SaveAsync(IReadOnlyDictionary<string, long> balances, CancellationToken ct)
             {
-                Writes.Add(balances);
+                Writes.Add(new Dictionary<string, long>(balances));
                 var held = _held;
                 _held = null;
                 return held?.Task ?? UniTask.CompletedTask;

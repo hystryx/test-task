@@ -1,3 +1,4 @@
+using System.Buffers;
 using Playtika.Controllers;
 using UnityEngine;
 
@@ -17,9 +18,10 @@ namespace TreasureHunt.Level
         protected override void OnStart()
         {
             Canvas.ForceUpdateCanvases();
-            var corners = new Vector3[4];
+            var corners = ArrayPool<Vector3>.Shared.Rent(4);
             Args.ChestArea.GetWorldCorners(corners);
             var area = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+            ArrayPool<Vector3>.Shared.Return(corners);
 
             var count = Args.Chests.Count;
             var (columns, scale) = Fit(count, area.size, _config.CellSize, _config.MaxScale);

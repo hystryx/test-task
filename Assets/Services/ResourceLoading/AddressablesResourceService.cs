@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.Pool;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
@@ -52,7 +53,9 @@ namespace TreasureHunt.ResourceLoading
             var handle = Addressables.LoadSceneAsync(_addresses.Resolve(key), LoadSceneMode.Additive);
             await WaitAsync(handle, ReleaseScene, ct);
 
-            foreach (var root in handle.Result.Scene.GetRootGameObjects())
+            using var pooled = ListPool<GameObject>.Get(out var roots);
+            handle.Result.Scene.GetRootGameObjects(roots);
+            foreach (var root in roots)
             {
                 if (root.TryGetComponent<T>(out var value))
                 {

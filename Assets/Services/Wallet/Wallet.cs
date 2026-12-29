@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using MessagePipe;
 using TreasureHunt.Config;
 using UnityEngine;
+using UnityEngine.Pool;
 
 namespace TreasureHunt.Wallet
 {
@@ -26,8 +27,8 @@ namespace TreasureHunt.Wallet
 
         public async UniTask InitializeAsync(CancellationToken ct)
         {
-            var saved = await _storage.LoadAsync(ct);
-            var defaults = await _configs.LoadAsync<DefaultBalancesConfig>(ct);
+            var (saved, defaults) = await UniTask.WhenAll(_storage.LoadAsync(ct),
+                _configs.LoadAsync<DefaultBalancesConfig>(ct));
             foreach (var entry in defaults.Balances)
             {
                 _balances[entry.CurrencyId] = entry.Amount;
@@ -86,7 +87,13 @@ namespace TreasureHunt.Wallet
                 _unsaved = false;
                 try
                 {
-                    await _storage.SaveAsync(new Dictionary<string, long>(_balances), CancellationToken.None);
+                    using var pooled = DictionaryPool<string, long>.Get(out var snapshot);
+                    foreach (var pair in _balances)
+                    {
+                        snapshot.Add(pair.Key, pair.Value);
+                    }
+
+                    await _storage.SaveAsync(snapshot, CancellationToken.None);
                 }
                 catch (Exception exception)
                 {

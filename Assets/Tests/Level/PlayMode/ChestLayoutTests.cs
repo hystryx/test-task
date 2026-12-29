@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
@@ -51,8 +50,10 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
             var corners = new Vector3[4];
             _round.View.ChestArea.GetWorldCorners(corners);
+            // The game syncs the colliders on the next physics step.
+            Physics2D.SyncTransforms();
             var bounds = _round.View.Chests.Select(chest => chest.GetComponent<Collider2D>().bounds).ToArray();
-            Save(camera, $"{parts[0]}-{chests}");
+            Screenshot.Save(camera, _target, $"{parts[0]}-{chests}");
 
             foreach (var chest in bounds)
             {
@@ -68,18 +69,5 @@ namespace TreasureHunt.Level.Tests.PlayMode
 
             Assert.LessOrEqual(_round.View.Chests[0].transform.localScale.x, ChestLayoutController.MaxScale);
         });
-
-        private void Save(Camera camera, string name)
-        {
-            camera.Render();
-            var previous = RenderTexture.active;
-            RenderTexture.active = _target;
-            var picture = new Texture2D(_target.width, _target.height, TextureFormat.RGB24, false);
-            picture.ReadPixels(new Rect(0, 0, _target.width, _target.height), 0, 0);
-            RenderTexture.active = previous;
-            Directory.CreateDirectory("Logs/Layout");
-            File.WriteAllBytes($"Logs/Layout/{name}.png", picture.EncodeToPNG());
-            Object.Destroy(picture);
-        }
     }
 }

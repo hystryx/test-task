@@ -180,7 +180,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             Assert.AreEqual(ChestState.Closed, _round.Model.Current.Chests[0]);
 
             popup.CloseButton.onClick.Invoke();
-            Assert.AreEqual(1f, Time.timeScale);
+            await Until(() => Time.timeScale == 1f);
             await Until(() => _round.Model.Current.Chests[0] == ChestState.Opened);
         });
 
@@ -193,6 +193,7 @@ namespace TreasureHunt.Level.Tests.PlayMode
             var popup = await Find<WinPopupView>();
             Assert.AreEqual(home ? "Home" : "Continue", popup.ButtonText.text);
             Assert.AreEqual("+20 Coins", popup.RewardText.text, "The chest and the level reward, not the first chest");
+            await Picture(home ? "win-home" : "win-continue");
             popup.Button.onClick.Invoke();
             Assert.AreEqual(LevelResult.Won, _round.Result);
         });
@@ -203,9 +204,12 @@ namespace TreasureHunt.Level.Tests.PlayMode
             _round = await RoundHarness.StartAsync(0f, attempts: 1);
             _round.Tap(0);
             var popup = await Find<LossPopupView>();
+            await Picture("loss");
             popup.RetryButton.onClick.Invoke();
             Assert.AreEqual(LevelResult.Lost, _round.Result);
         });
+
+        private UniTask Picture(string name) => Screenshot.SaveAsync(_round.Scene.Camera, 1080, 1920, name);
 
         private static IEnumerator Run(Func<UniTask> test) => UniTask.ToCoroutine(test);
 

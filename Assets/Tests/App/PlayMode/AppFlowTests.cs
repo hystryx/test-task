@@ -57,6 +57,8 @@ namespace TreasureHunt.App.Tests
             {
                 yield return WaitForChests();
                 yield return Open(Round().Current.WinningChest);
+                // The chest is open only when its opening animation has finished.
+                Assert.AreEqual(RoundPhase.Playing, Round().Current.Phase);
                 Assert.AreEqual($"Level {level}", Find<LevelView>().Hud.LevelText.text);
                 yield return WaitFor<WinPopupView>();
                 var popup = Find<WinPopupView>();

@@ -12,7 +12,7 @@ namespace TreasureHunt.Level
         private static readonly Vector2 Cell = new(1.8f, 2f);
 
         /// <summary>So that tablets do not get giant chests.</summary>
-        internal const float MaxScale = 1.4f;
+        internal const float MaxScale = 1.25f;
 
         private readonly Vector3[] _corners = new Vector3[4];
         private Rect _fitted;
